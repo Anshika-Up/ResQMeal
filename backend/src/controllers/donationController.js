@@ -1,0 +1,421 @@
+const Donation = require('../models/Donation');
+const NGOProfile = require('../models/NGOProfile');
+const VolunteerProfile = require('../models/VolunteerProfile');
+const { searchNearbyNGOs } = require('../services/geoService');
+const { cloudinary } = require('../config/cloudinary');
+
+/* ──────────────── helper: upload a buffer to Cloudinary ──────────────── */
+const uploadToCloudinary = (buffer, originalname) =>
+  new Promise((resolve, reject) => {
+    const folder = 'ResQMeal_data';
+    const stream = cloudinary.uploader.upload_stream(
+      { folder, resource_type: 'image', use_filename: false },
+      (error, result) => {
+        if (error) return reject(error);
+        resolve(result.secure_url);
+      }
+    );
+    stream.end(buffer);
+  });
+
+/**
+ * @desc    Create a new donation
+ * @route   POST /api/donations
+ * @access  Private (Donor only)
+ */
+const createDonation = async (req, res, next) => {
+  try {
+    const {
+      foodName, quantity, expiryTime,
+      address, latitude, longitude,
+      category, isVeg, description,
+      pickupTime, altPhone, specialInstructions
+    } = req.body;
+
+    // Upload each image file to Cloudinary (fail-safe: skips images if Cloudinary is misconfigured)
+    const files = req.files || [];
+    let imageUrls = [];
+    if (files.length > 0) {
+      const results = await Promise.all(
+        files.map(f =>
+          uploadToCloudinary(f.buffer, f.originalname).catch(err => {
+            console.error(`[Cloudinary] Upload failed for "${f.originalname}":`, err.message);
+            return null; // skip this file, don't crash
+          })
+        )
+      );
+      imageUrls = results.filter(url => url !== null);
+    }
+
+    const donation = await Donation.create({
+      foodName,
+      quantity,
+      expiryTime: new Date(expiryTime),
+      images: imageUrls,
+      pickupLocation: {
+        address,
+        coordinates: [parseFloat(longitude), parseFloat(latitude)]
+      },
+      donor: req.user._id,
+      status: 'AVAILABLE',
+      // Extended fields
+      category:            category            || undefined,
+      isVeg:               isVeg !== undefined ? (isVeg === 'true' || isVeg === true) : undefined,
+      description:         description         || undefined,
+      pickupTime:          pickupTime          ? new Date(pickupTime) : undefined,
+      altPhone:            altPhone            || undefined,
+      specialInstructions: specialInstructions || undefined,
+    });
+
+    // NGO Geolocation Search Logic
+    const nearbyNGOs = await searchNearbyNGOs(parseFloat(longitude), parseFloat(latitude), 10);
+
+    if (req.io && nearbyNGOs.length > 0) {
+      nearbyNGOs.forEach((ngo) => {
+        req.io.to(`ngo_room_${ngo.user}`).emit('NEW_DONATION_ALERT', {
+          message: 'A new donation is available near you!',
+          donationId: donation._id,
+          foodName: donation.foodName,
+          quantity: donation.quantity
+        });
+      });
+    }
+
+    res.status(201).json(donation);
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+/**
+ * @desc    Get donations based on role filters
+ * @route   GET /api/donations
+ * @access  Private
+ */
+const getDonations = async (req, res, next) => {
+  try {
+    let query = {};
+
+    if (req.user.role === 'donor') {
+      // Donors see their own history
+      query.donor = req.user._id;
+    } else if (req.user.role === 'ngo_admin') {
+      // NGOs see donations they've requested, locked, or which are general AVAILABLE within their radius
+      // For simplicity, fetch all relevant to the NGO
+      query.$or = [
+        { status: 'AVAILABLE' },
+        { assignedNGO: req.user._id },
+        { 'requestedByNGOs.ngo': req.user._id }
+      ];
+    } else if (req.user.role === 'volunteer') {
+      // Volunteers see deliveries assigned to them
+      query.assignedVolunteer = req.user._id;
+    }
+
+    const donations = await Donation.find(query)
+      .populate('donor', 'name phoneNumber')
+      .populate('assignedNGO', 'name phoneNumber')
+      .populate('assignedVolunteer', 'name phoneNumber')
+      .populate('assignedBeneficiary')
+      .sort({ createdAt: -1 });
+
+    res.json(donations);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Get single donation detail
+ * @route   GET /api/donations/:id
+ * @access  Private
+ */
+const getDonationById = async (req, res, next) => {
+  try {
+    const donation = await Donation.findById(req.params.id)
+      .populate('donor', 'name phoneNumber')
+      .populate('assignedNGO', 'name phoneNumber')
+      .populate('assignedVolunteer', 'name phoneNumber')
+      .populate('assignedBeneficiary');
+
+    if (!donation) {
+      return res.status(404).json({ message: 'Donation not found' });
+    }
+
+    res.json(donation);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    NGO requests pickup for a donation
+ * @route   POST /api/donations/:id/request
+ * @access  Private (NGO Admin only)
+ */
+const requestDonation = async (req, res, next) => {
+  try {
+    const donation = await Donation.findById(req.params.id);
+
+    if (!donation) {
+      return res.status(404).json({ message: 'Donation not found' });
+    }
+
+    if (donation.status !== 'AVAILABLE' && donation.status !== 'REQUESTED') {
+      return res.status(400).json({ message: 'Donation is no longer available for requests' });
+    }
+
+    // Check if NGO already requested
+    const alreadyRequested = donation.requestedByNGOs.some(
+      (reqObj) => reqObj.ngo.toString() === req.user._id.toString()
+    );
+
+    if (alreadyRequested) {
+      return res.status(400).json({ message: 'You have already requested this donation' });
+    }
+
+    // Add request
+    donation.requestedByNGOs.push({ ngo: req.user._id });
+    donation.status = 'REQUESTED';
+    await donation.save();
+
+    // Broadcast update
+    if (req.io) {
+      req.io.to(`donor_room_${donation.donor}`).emit('DONATION_STATUS_UPDATED', {
+        donationId: donation._id,
+        status: 'REQUESTED',
+        message: 'An NGO has requested to pick up your donation.'
+      });
+    }
+
+    res.json({ message: 'Pickup requested successfully', donation });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Assign volunteer and beneficiary to delivery, locking the donation
+ * @route   POST /api/donations/:id/assign-volunteer
+ * @access  Private (NGO Admin only)
+ */
+const assignVolunteer = async (req, res, next) => {
+  try {
+    const { volunteerId, beneficiaryId } = req.body;
+    const donation = await Donation.findById(req.params.id);
+
+    if (!donation) {
+      return res.status(404).json({ message: 'Donation not found' });
+    }
+
+    // Lock the donation to this NGO and volunteer
+    donation.assignedNGO = req.user._id;
+    donation.assignedVolunteer = volunteerId;
+    donation.assignedBeneficiary = beneficiaryId;
+    donation.status = 'LOCKED'; // Locks the workflow
+
+    await donation.save();
+
+    // Set volunteer availability to false
+    await VolunteerProfile.findOneAndUpdate(
+      { user: volunteerId },
+      { isAvailable: false }
+    );
+
+    // Notify donor and volunteer via WebSockets
+    if (req.io) {
+      req.io.to(`donor_room_${donation.donor}`).emit('DONATION_ASSIGNMENT_UPDATED', {
+        donationId: donation._id,
+        status: 'LOCKED',
+        volunteerId,
+        message: 'An NGO has locked your donation and assigned a volunteer!'
+      });
+
+      req.io.to(`volunteer_room_${volunteerId}`).emit('NEW_DELIVERY_ASSIGNED', {
+        donationId: donation._id,
+        message: 'You have been assigned a new delivery task!'
+      });
+    }
+
+    res.json({ message: 'Volunteer and beneficiary assigned, donation locked.', donation });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Volunteer starts the journey
+ * @route   POST /api/donations/:id/start-journey
+ * @access  Private (Volunteer only)
+ */
+const startTracking = async (req, res, next) => {
+  try {
+    const donation = await Donation.findById(req.params.id);
+
+    if (!donation) {
+      return res.status(404).json({ message: 'Donation not found' });
+    }
+
+    if (donation.assignedVolunteer.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'You are not assigned to this donation' });
+    }
+
+    donation.status = 'LIVE_TRACKING_STARTED';
+    await donation.save();
+
+    // Trigger Tracking Handler or emit status
+    if (req.io) {
+      const msg = {
+        donationId: donation._id,
+        status: 'LIVE_TRACKING_STARTED',
+        message: 'Volunteer has started the journey. Live tracking is active!'
+      };
+      req.io.to(`donor_room_${donation.donor}`).emit('TRACKING_STARTED', msg);
+      req.io.to(`ngo_room_${donation.assignedNGO}`).emit('TRACKING_STARTED', msg);
+    }
+
+    res.json({ message: 'Journey started. Tracking initiated.', donation });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Volunteer marks food as picked up
+ * @route   POST /api/donations/:id/pickup
+ * @access  Private (Volunteer only)
+ */
+const markPickedUp = async (req, res, next) => {
+  try {
+    const donation = await Donation.findById(req.params.id);
+    if (!donation) {
+      return res.status(404).json({ message: 'Donation not found' });
+    }
+
+    // Simulate proof image storage
+    const proofUrl = req.file ? `https://res.cloudinary.com/demo/image/upload/v12345678/${req.file.originalname}` : 'https://res.cloudinary.com/demo/image/upload/v12345678/pickup_proof.jpg';
+
+    donation.status = 'PICKED_UP';
+    donation.pickupProofImage = proofUrl;
+    await donation.save();
+
+    if (req.io) {
+      const msg = {
+        donationId: donation._id,
+        status: 'PICKED_UP',
+        message: 'Food has been successfully picked up by the volunteer!'
+      };
+      req.io.to(`donor_room_${donation.donor}`).emit('DONATION_STATUS_UPDATED', msg);
+      req.io.to(`ngo_room_${donation.assignedNGO}`).emit('DONATION_STATUS_UPDATED', msg);
+    }
+
+    res.json({ message: 'Marked as Picked Up successfully.', donation });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Volunteer marks delivery completed
+ * @route   POST /api/donations/:id/deliver
+ * @access  Private (Volunteer only)
+ */
+const markDelivered = async (req, res, next) => {
+  try {
+    const donation = await Donation.findById(req.params.id);
+    if (!donation) {
+      return res.status(404).json({ message: 'Donation not found' });
+    }
+
+    // Simulate proof image storage
+    const proofUrl = req.file ? `https://res.cloudinary.com/demo/image/upload/v12345678/${req.file.originalname}` : 'https://res.cloudinary.com/demo/image/upload/v12345678/delivery_proof.jpg';
+
+    donation.status = 'COMPLETED';
+    donation.deliveryProofImage = proofUrl;
+    await donation.save();
+
+    // Release volunteer availability
+    await VolunteerProfile.findOneAndUpdate(
+      { user: donation.assignedVolunteer },
+      { isAvailable: true }
+    );
+
+    if (req.io) {
+      const msg = {
+        donationId: donation._id,
+        status: 'COMPLETED',
+        message: 'Food delivered to beneficiary. Donation completed!'
+      };
+      req.io.to(`donor_room_${donation.donor}`).emit('DONATION_COMPLETED', msg);
+      req.io.to(`ngo_room_${donation.assignedNGO}`).emit('DONATION_COMPLETED', msg);
+    }
+
+    res.json({ message: 'Delivery completed successfully.', donation });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const cancelDonation = async (req, res, next) => {
+  try {
+    const donation = await Donation.findById(req.params.id);
+
+    if (!donation) {
+      return res.status(404).json({ message: 'Donation not found' });
+    }
+
+    // Ensure user is the donor
+    if (donation.donor.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'You are not authorized to cancel this donation' });
+    }
+
+    // Check if donation is already picked up/completed
+    if (['PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'COMPLETED'].includes(donation.status)) {
+      return res.status(400).json({ message: 'Donation has already been picked up or completed and cannot be cancelled' });
+    }
+
+    donation.status = 'CANCELLED';
+    await donation.save();
+
+    // Release volunteer availability if assigned
+    if (donation.assignedVolunteer) {
+      await VolunteerProfile.findOneAndUpdate(
+        { user: donation.assignedVolunteer },
+        { isAvailable: true }
+      );
+    }
+
+    // Notify assigned NGO/volunteer if applicable via WebSockets
+    if (req.io) {
+      const msg = {
+        donationId: donation._id,
+        status: 'CANCELLED',
+        foodName: donation.foodName,
+        message: `Donation "${donation.foodName}" has been cancelled by the donor.`
+      };
+      if (donation.assignedNGO) {
+        req.io.to(`ngo_room_${donation.assignedNGO}`).emit('DONATION_STATUS_UPDATED', msg);
+      }
+      if (donation.assignedVolunteer) {
+        req.io.to(`volunteer_room_${donation.assignedVolunteer}`).emit('DONATION_STATUS_UPDATED', msg);
+      }
+    }
+
+    res.json({ message: 'Donation cancelled successfully', donation });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = {
+  createDonation,
+  getDonations,
+  getDonationById,
+  requestDonation,
+  assignVolunteer,
+  startTracking,
+  markPickedUp,
+  markDelivered,
+  cancelDonation
+};

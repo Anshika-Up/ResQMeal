@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Inter', sans-serif;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Outfit', sans-serif;
+  }
+}
+
+/* Glassmorphism utility card styles for premium feel */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.glass-panel-dark {
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Pulsing beacon helper for live tracking simulation */
+.pulse-ring {
+  border: 3px solid rgba(249, 115, 22, 0.5);
+  background-color: rgba(249, 115, 22, 0.25);
+  border-radius: 50%;
+  animation: pulse 1.8s infinite ease-out;
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+/* Gentle, non-distracting pulse for primary items */
+@keyframes soft-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.93;
+    transform: scale(1.015);
+  }
+}
+
+.animate-soft-pulse {
+  animation: soft-pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Dark theme adjustments for headings */
+.dark h2.text-slate-900 {
+  color: #f8fafc !important;
+}
