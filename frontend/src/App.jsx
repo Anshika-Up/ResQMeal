@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import useAuth from './hooks/useAuth';
+import { Toaster } from 'react-hot-toast';
 
 import Home from './pages/Home';
 
@@ -10,7 +11,15 @@ import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import ResetPassword from './pages/auth/ResetPassword';
 import DonorDashboard from './pages/donor/DonorDashboard';
-
+import SuperAdminLayout from './pages/admin/SuperAdminLayout';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import NGOVerification from './pages/admin/NGOVerification';
+import RegisteredNGOs from './pages/admin/RegisteredNGOs';
+import RegisteredDonors from './pages/admin/RegisteredDonors';
+import Reports from './pages/admin/Reports';
+import DonationMonitoring from './pages/admin/DonationMonitoring';
+import Analytics from './pages/admin/Analytics';
+import ProfileSettings from './pages/admin/ProfileSettings';
 
 // Dashboard Wrapper & Route Guard
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -40,6 +49,7 @@ function App() {
     <Router>
       <AuthProvider>
         <SocketProvider>
+          <Toaster position="top-right" />
           <div className="min-h-screen bg-slate-50">
             <Routes>
               {/* Public Routes */}
@@ -82,11 +92,20 @@ function App() {
               <Route
                 path="/admin/*"
                 element={
-                  <ProtectedRoute allowedRoles={['super_admin']}>
-                    <div className="p-8"><h2>Super Admin Dashboard</h2></div>
+                  <ProtectedRoute allowedRoles={['admin', 'super_admin']}>
+                    <SuperAdminLayout />
                   </ProtectedRoute>
                 }
-              />
+              >
+                <Route index element={<AdminDashboard />} />
+                <Route path="ngo-verification" element={<NGOVerification />} />
+                <Route path="registered-ngos" element={<RegisteredNGOs />} />
+                <Route path="registered-donors" element={<RegisteredDonors />} />
+                <Route path="reports" element={<Reports />} />
+                <Route path="donation-monitoring" element={<DonationMonitoring />} />
+                <Route path="analytics" element={<Analytics />} />
+                <Route path="profile-settings" element={<ProfileSettings />} />
+              </Route>
 
               {/* Fallback */}
               <Route path="*" element={<Navigate to="/" replace />} />

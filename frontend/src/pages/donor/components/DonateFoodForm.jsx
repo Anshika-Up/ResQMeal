@@ -41,7 +41,7 @@ const FOOD_CATEGORIES = [
 /* ─────────────────────────── helper ─────────────────────────── */
 const Field = ({ label, children, required }) => (
   <div className="flex flex-col gap-1.5">
-    <label className="text-xs font-bold text-slate-600 uppercase tracking-widest">
+    <label className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest transition-all duration-300">
       {label}{required && <span className="text-red-400 ml-1">*</span>}
     </label>
     {children}
@@ -49,8 +49,8 @@ const Field = ({ label, children, required }) => (
 );
 
 const inputCls =
-  'w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-slate-800 ' +
-  'placeholder-slate-400 text-sm focus:bg-white focus:ring-2 focus:ring-primary-500/20 ' +
+  'w-full px-4 py-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-800 dark:text-slate-200 ' +
+  'placeholder-slate-400 text-sm focus:bg-white dark:bg-slate-900 focus:ring-2 focus:ring-primary-500/20 ' +
   'focus:border-primary-500 transition-all font-medium outline-none';
 
 /* ─────────────────────────── component ─────────────────────────── */
@@ -181,14 +181,14 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
 
       {/* Page Header */}
       <div>
-        <h2 className="text-3xl font-black text-slate-900 tracking-tight">Donate Surplus Food</h2>
+        <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight transition-all duration-300">Donate Surplus Food</h2>
         <p className="text-slate-400 text-sm font-semibold mt-1">
           Every meal shared saves a life. Fill out the form below — it takes under 2 minutes.
         </p>
       </div>
 
       {/* Step Progress Indicator */}
-      <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/30">
+      <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm transition-all duration-300">
         <div className="flex items-center justify-between relative">
           {/* connector line */}
           <div className="absolute left-0 right-0 top-5 h-0.5 bg-slate-100 z-0 mx-12" />
@@ -204,12 +204,12 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
                     ? 'bg-primary-500 text-white shadow-primary-500/30'
                     : isActive
                     ? 'bg-slate-900 text-white shadow-slate-900/20 scale-110'
-                    : 'bg-white border-2 border-slate-200 text-slate-400'
+                    : 'bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 text-slate-400'
                 }`}>
                   {isCompleted ? <CheckCircle2 className="w-5 h-5" /> : <Icon className="w-4.5 h-4.5" />}
                 </div>
                 <span className={`text-xs font-bold whitespace-nowrap transition-colors ${
-                  isActive ? 'text-slate-900' : isCompleted ? 'text-primary-500' : 'text-slate-400'
+                  isActive ? 'text-slate-900 dark:text-white' : isCompleted ? 'text-primary-500' : 'text-slate-400'
                 }`}>{s.label}</span>
               </div>
             );
@@ -218,7 +218,7 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
       </div>
 
       {/* Form Card */}
-      <div className="bg-white border border-slate-100 rounded-3xl p-8 shadow-xl shadow-slate-200/30">
+      <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-8 shadow-sm transition-all duration-300">
 
         {/* ─── STEP 1: Food Information ─── */}
         {step === 1 && (
@@ -228,7 +228,7 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
                 <Utensils className="w-5 h-5 text-primary-500" />
               </div>
               <div>
-                <h3 className="font-black text-slate-900 text-lg">Food Information</h3>
+                <h3 className="font-black text-slate-900 dark:text-white text-lg transition-all duration-300">Food Information</h3>
                 <p className="text-slate-400 text-xs font-semibold">Tell us about the food you're donating</p>
               </div>
             </div>
@@ -264,7 +264,7 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
                   className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl border-2 font-bold text-sm transition-all ${
                     isVeg === true
                       ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                      : 'border-slate-200 bg-slate-50 text-slate-500 hover:border-emerald-200'
+                      : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-500 hover:border-emerald-200'
                   }`}
                 >
                   <Leaf className="w-4 h-4" /> Vegetarian
@@ -275,7 +275,7 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
                   className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl border-2 font-bold text-sm transition-all ${
                     isVeg === false
                       ? 'border-red-400 bg-red-50 text-red-700'
-                      : 'border-slate-200 bg-slate-50 text-slate-500 hover:border-red-200'
+                      : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-500 hover:border-red-200'
                   }`}
                 >
                   <Drumstick className="w-4 h-4" /> Non-Vegetarian
@@ -313,7 +313,7 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
                 <MapPin className="w-5 h-5 text-primary-500" />
               </div>
               <div>
-                <h3 className="font-black text-slate-900 text-lg">Pickup Information</h3>
+                <h3 className="font-black text-slate-900 dark:text-white text-lg transition-all duration-300">Pickup Information</h3>
                 <p className="text-slate-400 text-xs font-semibold">Where and when can we collect the food?</p>
               </div>
             </div>
@@ -363,7 +363,7 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
               </div>
 
               {/* Live Map Preview — container clips OSM attribution footer via overflow:hidden */}
-              <div className="mt-3 rounded-2xl border-2 border-slate-200 shadow-md overflow-hidden" style={{ height: '224px' }}>
+              <div className="mt-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 shadow-md overflow-hidden transition-all duration-300" style={{ height: '224px' }}>
                 {latitude && longitude ? (
                   <iframe
                     key={`${latitude},${longitude}`}
@@ -375,7 +375,7 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
                     allowFullScreen
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-slate-50">
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-slate-50 dark:bg-slate-800/50 transition-all duration-300">
                     <MapPin className="w-8 h-8 text-slate-300" />
                     <span className="text-xs text-slate-400 font-semibold">Enter coordinates or use Detect GPS</span>
                   </div>
@@ -422,7 +422,7 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
                 <ImageIcon className="w-5 h-5 text-primary-500" />
               </div>
               <div>
-                <h3 className="font-black text-slate-900 text-lg">Images & Contact</h3>
+                <h3 className="font-black text-slate-900 dark:text-white text-lg transition-all duration-300">Images & Contact</h3>
                 <p className="text-slate-400 text-xs font-semibold">Upload photos and add contact details</p>
               </div>
             </div>
@@ -436,7 +436,7 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
                 <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center group-hover:bg-primary-100 transition-all">
                   <Upload className="w-6 h-6 text-slate-400 group-hover:text-primary-500 transition-colors" />
                 </div>
-                <p className="text-sm font-bold text-slate-600">Click to upload images</p>
+                <p className="text-sm font-bold text-slate-600 dark:text-slate-400 transition-all duration-300">Click to upload images</p>
                 <p className="text-xs text-slate-400 font-medium">PNG, JPG, WEBP • Max 6 photos</p>
               </div>
               <input
@@ -452,7 +452,7 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
               {images.length > 0 && (
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-2">
                   {images.map((img, idx) => (
-                    <div key={idx} className="relative group aspect-square rounded-xl overflow-hidden border border-slate-200">
+                    <div key={idx} className="relative group aspect-square rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 transition-all duration-300">
                       <img
                         src={img.preview}
                         alt={`upload-${idx}`}
@@ -501,13 +501,13 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
                 <Eye className="w-5 h-5 text-primary-500" />
               </div>
               <div>
-                <h3 className="font-black text-slate-900 text-lg">Review & Submit</h3>
+                <h3 className="font-black text-slate-900 dark:text-white text-lg transition-all duration-300">Review & Submit</h3>
                 <p className="text-slate-400 text-xs font-semibold">Double-check before posting your donation</p>
               </div>
             </div>
 
             {/* Preview Card */}
-            <div className="bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden">
+            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden transition-all duration-300">
 
               {/* Image strip */}
               {images.length > 0 && (
@@ -529,7 +529,7 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
                 {/* Title row */}
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h4 className="font-black text-slate-900 text-xl leading-tight">
+                    <h4 className="font-black text-slate-900 dark:text-white text-xl leading-tight transition-all duration-300">
                       {foodName || <span className="text-slate-400 italic font-normal">No name</span>}
                     </h4>
                     <p className="text-slate-400 text-xs font-semibold mt-0.5">{category}</p>
@@ -546,40 +546,40 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
                 </div>
 
                 {description && (
-                  <p className="text-slate-600 text-sm font-medium leading-relaxed">{description}</p>
+                  <p className="text-slate-600 dark:text-slate-400 text-sm font-medium leading-relaxed transition-all duration-300">{description}</p>
                 )}
 
                 {/* Grid details */}
                 <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="bg-white rounded-xl p-3 border border-slate-100">
+                  <div className="bg-white dark:bg-slate-900 rounded-xl p-3 border border-slate-100 dark:border-slate-800 transition-all duration-300">
                     <div className="font-bold text-slate-400 uppercase tracking-wider mb-1">Quantity</div>
-                    <div className="font-extrabold text-slate-800">{quantity || '—'}</div>
+                    <div className="font-extrabold text-slate-800 dark:text-slate-200 transition-all duration-300">{quantity || '—'}</div>
                   </div>
-                  <div className="bg-white rounded-xl p-3 border border-slate-100">
+                  <div className="bg-white dark:bg-slate-900 rounded-xl p-3 border border-slate-100 dark:border-slate-800 transition-all duration-300">
                     <div className="font-bold text-slate-400 uppercase tracking-wider mb-1">Expires</div>
-                    <div className="font-extrabold text-slate-800">
+                    <div className="font-extrabold text-slate-800 dark:text-slate-200 transition-all duration-300">
                       {expiryTime ? new Date(expiryTime).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}
                     </div>
                   </div>
-                  <div className="bg-white rounded-xl p-3 border border-slate-100 col-span-2">
+                  <div className="bg-white dark:bg-slate-900 rounded-xl p-3 border border-slate-100 dark:border-slate-800 col-span-2 transition-all duration-300">
                     <div className="font-bold text-slate-400 uppercase tracking-wider mb-1">Pickup Address</div>
-                    <div className="font-extrabold text-slate-800 break-words">{address || '—'}</div>
+                    <div className="font-extrabold text-slate-800 dark:text-slate-200 break-words transition-all duration-300">{address || '—'}</div>
                     <div className="text-slate-400 font-medium mt-0.5">
                       {latitude && longitude ? `${parseFloat(latitude).toFixed(4)}, ${parseFloat(longitude).toFixed(4)}` : ''}
                     </div>
                   </div>
                   {pickupTime && (
-                    <div className="bg-white rounded-xl p-3 border border-slate-100">
+                    <div className="bg-white dark:bg-slate-900 rounded-xl p-3 border border-slate-100 dark:border-slate-800 transition-all duration-300">
                       <div className="font-bold text-slate-400 uppercase tracking-wider mb-1">Pickup Time</div>
-                      <div className="font-extrabold text-slate-800">
+                      <div className="font-extrabold text-slate-800 dark:text-slate-200 transition-all duration-300">
                         {new Date(pickupTime).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
                       </div>
                     </div>
                   )}
                   {altPhone && (
-                    <div className="bg-white rounded-xl p-3 border border-slate-100">
+                    <div className="bg-white dark:bg-slate-900 rounded-xl p-3 border border-slate-100 dark:border-slate-800 transition-all duration-300">
                       <div className="font-bold text-slate-400 uppercase tracking-wider mb-1">Alt. Phone</div>
-                      <div className="font-extrabold text-slate-800">{altPhone}</div>
+                      <div className="font-extrabold text-slate-800 dark:text-slate-200 transition-all duration-300">{altPhone}</div>
                     </div>
                   )}
                   {instructions && (
@@ -609,12 +609,12 @@ const DonateFoodForm = ({ donations, setActiveTab, onSuccess }) => {
         )}
 
         {/* ─── Navigation Buttons ─── */}
-        <div className="flex items-center justify-between mt-8 pt-6 border-t border-slate-100">
+        <div className="flex items-center justify-between mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 transition-all duration-300">
           <button
             type="button"
             onClick={back}
             disabled={step === 1}
-            className="flex items-center gap-2 px-5 py-3 rounded-2xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50 hover:text-slate-900 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 px-5 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 font-bold text-sm hover:bg-slate-50 dark:bg-slate-800/50 hover:text-slate-900 dark:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-4 h-4" /> Back
           </button>

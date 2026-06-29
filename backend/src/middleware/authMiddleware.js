@@ -19,6 +19,14 @@ const protect = async (req, res, next) => {
         return res.status(401).json({ message: 'Not authorized, user not found' });
       }
 
+      // Check if user has logged out from all devices after this token was issued
+      if (req.user.lastLogoutAll) {
+        const issuedAtMs = decoded.iat * 1000;
+        if (issuedAtMs < req.user.lastLogoutAll.getTime()) {
+          return res.status(401).json({ message: 'Not authorized, session invalidated. Please log in again.' });
+        }
+      }
+
       next();
     } catch (error) {
       console.error(error);

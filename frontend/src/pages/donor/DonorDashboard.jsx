@@ -15,6 +15,8 @@ import {
   Bell, 
   Sun, 
   Moon, 
+  Menu,
+  X, 
   ChevronRight, 
   Trash2, 
   CheckCircle2, 
@@ -45,6 +47,7 @@ const DonorDashboard = () => {
 
   // Dashboard state
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [donations, setDonations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -310,286 +313,275 @@ const DonorDashboard = () => {
   );
 
   return (
-    <div className={`min-h-screen flex flex-col font-sans ${theme === 'dark' ? 'dark bg-slate-900 text-slate-100' : 'bg-slate-50 text-slate-800'}`}>
+    <div className={`min-h-screen transition-colors duration-300 ${theme === 'dark' ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-800'}`}>
       
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-50 bg-white border-b border-slate-100 h-20 px-6 flex items-center justify-between shadow-sm">
-        
-        {/* Brand logo & redirect */}
-        <div className="flex items-center gap-3">
-          <Link 
-            to="/" 
-            onClick={(e) => {
-              e.preventDefault();
-              navigate('/');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="flex items-center gap-3"
-          >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary-500 to-primary-600 flex items-center justify-center text-white font-bold shadow-md shadow-primary-500/20">
+      {/* Mobile Sidebar Overlay */}
+      {sidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-slate-900/50 z-40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Fixed Sidebar */}
+      <aside 
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transform transition-transform duration-300 ease-in-out lg:translate-x-0 flex flex-col ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="h-16 flex items-center px-6 border-b border-slate-100 dark:border-slate-800 shrink-0">
+          <Link to="/" className="flex items-center gap-2 group">
+            <div className="w-8 h-8 rounded-xl bg-primary-500 text-white flex items-center justify-center font-bold text-lg group-hover:scale-105 transition-transform">
               R
             </div>
-            <div>
-              <span className="font-extrabold text-2xl tracking-tight bg-gradient-to-r from-primary-600 to-primary-500 bg-clip-text text-transparent font-sans">
-                ResQMeal
-              </span>
-              <span className="block text-[10px] text-slate-400 font-semibold tracking-widest uppercase">
-                Save Food • Feed Lives
-              </span>
-            </div>
+            <span className="font-black text-xl text-slate-900 dark:text-white tracking-tight group-hover:text-primary-500 transition-colors">ResQMeal <span className="text-primary-500">Donor</span></span>
           </Link>
         </div>
 
-        {/* Global Search */}
-        <div ref={searchRef} className="hidden md:block max-w-md w-full relative">
-          <div className="flex items-center bg-slate-50 border border-slate-200/60 rounded-xl px-4 py-2 text-slate-500 focus-within:ring-2 focus-within:ring-secondary-500/10 focus-within:border-secondary-500 transition-all">
-            <Search className="w-5 h-5 text-slate-400 mr-2 shrink-0" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search donations, NGOs, or statuses..."
-              className="w-full bg-transparent text-sm text-slate-700 outline-none placeholder-slate-400 font-semibold"
-            />
-            {searchQuery && (
-              <button 
-                onClick={() => setSearchQuery('')}
-                className="text-slate-400 hover:text-slate-600 transition-colors shrink-0 ml-1"
-              >
-                <XCircle className="w-4.5 h-4.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Search Dropdown Panel */}
-          {searchQuery.trim() && (
-            <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-100 rounded-2xl shadow-2xl p-4 z-[100] text-slate-800 max-h-80 overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-3">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Search Results</span>
-                <span className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-bold">
-                  {filteredDonations.length} found
-                </span>
-              </div>
-              <div className="flex flex-col gap-2">
-                {filteredDonations.length > 0 ? (
-                  filteredDonations.map(d => (
-                    <button
-                      key={d._id}
-                      onClick={() => {
-                        setSearchQuery('');
-                        setSelectedDonation(d);
-                        // Redirect to corresponding tab
-                        if (['DELIVERED', 'COMPLETED'].includes(d.status)) {
-                          setActiveTab('history');
-                        } else if (['AVAILABLE'].includes(d.status)) {
-                          setActiveTab('my_donations');
-                        } else {
-                          // Locked, requested, picked up, transit, tracking
-                          setActiveTab('track');
-                        }
-                      }}
-                      className="w-full text-left p-2.5 rounded-xl border border-slate-100 hover:border-secondary-100 hover:bg-secondary-50/10 transition-all flex items-center justify-between gap-4"
-                    >
-                      <div>
-                        <span className="block text-sm font-bold text-slate-800 leading-tight">{d.foodName}</span>
-                        <span className="block text-[10px] text-slate-400 font-semibold mt-0.5">
-                          {d.assignedNGO ? `NGO: ${d.assignedNGO.name}` : 'Awaiting NGO pickup'}
-                        </span>
-                      </div>
-                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-black tracking-wide border uppercase shrink-0 ${getStatusStyle(d.status)}`}>
-                        {d.status.replace(/_/g, ' ')}
-                      </span>
-                    </button>
-                  ))
-                ) : (
-                  <span className="text-xs text-slate-400 text-center py-6 block font-medium">
-                    No matching donations found
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Navbar Actions */}
-        <div className="flex items-center gap-4">
-          
-          {/* Theme Toggle */}
+        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1 scrollbar-hide">
           <button 
-            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-            className="p-2.5 rounded-xl border border-slate-100 bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-all active:scale-95"
-            title="Toggle theme mode"
+            onClick={() => { setActiveTab('dashboard'); setSidebarOpen(false); }} 
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
+              activeTab === 'dashboard' ? 'bg-slate-900 dark:bg-primary-500 text-white shadow-md shadow-slate-900/10 dark:shadow-primary-500/20' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+            }`}
           >
-            {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5 text-amber-500" />}
+            <LayoutDashboard className="w-5 h-5 shrink-0" />
+            Dashboard
+          </button>
+          <button 
+            onClick={() => { setActiveTab('donate'); setSidebarOpen(false); }} 
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
+              activeTab === 'donate' ? 'bg-slate-900 dark:bg-primary-500 text-white shadow-md shadow-slate-900/10 dark:shadow-primary-500/20' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <PlusCircle className="w-5 h-5 shrink-0" />
+            Donate Food
+          </button>
+          <button 
+            onClick={() => { setActiveTab('my_donations'); setSidebarOpen(false); }} 
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
+              activeTab === 'my_donations' ? 'bg-slate-900 dark:bg-primary-500 text-white shadow-md shadow-slate-900/10 dark:shadow-primary-500/20' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <FolderHeart className="w-5 h-5 shrink-0" />
+            My Donations
+          </button>
+          <button 
+            onClick={() => { setActiveTab('track'); setSidebarOpen(false); }} 
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
+              activeTab === 'track' ? 'bg-slate-900 dark:bg-primary-500 text-white shadow-md shadow-slate-900/10 dark:shadow-primary-500/20' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Navigation className="w-5 h-5 shrink-0" />
+            Track Delivery
+          </button>
+          <button 
+            onClick={() => { setActiveTab('history'); setSidebarOpen(false); }} 
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
+              activeTab === 'history' ? 'bg-slate-900 dark:bg-primary-500 text-white shadow-md shadow-slate-900/10 dark:shadow-primary-500/20' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <History className="w-5 h-5 shrink-0" />
+            History Log
+          </button>
+          <button 
+            onClick={() => { setActiveTab('impact'); setSidebarOpen(false); }} 
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
+              activeTab === 'impact' ? 'bg-slate-900 dark:bg-primary-500 text-white shadow-md shadow-slate-900/10 dark:shadow-primary-500/20' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Leaf className="w-5 h-5 shrink-0" />
+            Our Impact
           </button>
 
-          {/* Notifications dropdown trigger */}
-          <div className="relative">
+          <div className="border-t border-slate-100 dark:border-slate-800 my-2 pt-2 space-y-1">
             <button 
-              onClick={() => setShowNotifications(!showNotifications)}
-              className="p-2.5 rounded-xl border border-slate-100 bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-all active:scale-95 relative"
+              onClick={() => { setActiveTab('profile'); setSidebarOpen(false); }} 
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
+                activeTab === 'profile' ? 'bg-slate-900 dark:bg-primary-500 text-white shadow-md shadow-slate-900/10 dark:shadow-primary-500/20' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
-              <Bell className="w-5 h-5" />
-              {notifications.some(n => !n.read) && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full animate-ping"></span>
-              )}
+              <User className="w-5 h-5 shrink-0" />
+              Profile
             </button>
-
-            {showNotifications && (
-              <div className="absolute right-0 mt-3 w-80 bg-white border border-slate-100 rounded-2xl shadow-xl p-4 z-50 text-slate-800">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-3">
-                  <h4 className="font-bold text-sm text-slate-800">Notifications</h4>
-                  <button 
-                    onClick={markAllNotificationsRead} 
-                    className="text-xs text-secondary-500 hover:underline font-bold"
-                  >
-                    Clear markers
-                  </button>
-                </div>
-                <div className="flex flex-col gap-2.5 max-h-60 overflow-y-auto">
-                  {notifications.length > 0 ? (
-                    notifications.map(n => (
-                      <div key={n.id} className={`p-2.5 rounded-xl border text-xs leading-relaxed ${n.read ? 'bg-slate-50 border-slate-100 text-slate-400' : 'bg-secondary-50/20 border-secondary-100/30 text-slate-700 font-semibold'}`}>
-                        {n.message}
-                      </div>
-                    ))
-                  ) : (
-                    <span className="text-xs text-slate-400 text-center py-4 block">No new notifications</span>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Profile Dropdown */}
-          <div className="relative">
             <button 
-              onClick={() => setShowProfileMenu(!showProfileMenu)}
-              className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl border border-slate-100 bg-slate-50 text-slate-600 hover:bg-slate-100 transition-all active:scale-95"
+              onClick={() => { setActiveTab('settings'); setSidebarOpen(false); }} 
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
+                activeTab === 'settings' ? 'bg-slate-900 dark:bg-primary-500 text-white shadow-md shadow-slate-900/10 dark:shadow-primary-500/20' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
-              <div className="w-7 h-7 rounded-lg bg-secondary-500 flex items-center justify-center text-white font-extrabold text-xs">
-                {user?.name ? user.name[0].toUpperCase() : 'U'}
-              </div>
-              <span className="text-xs font-bold hidden sm:inline">{user?.name || 'My Profile'}</span>
+              <Settings className="w-5 h-5 shrink-0" />
+              Settings
             </button>
-
-            {showProfileMenu && (
-              <div className="absolute right-0 mt-3 w-56 bg-white border border-slate-100 rounded-2xl shadow-xl p-4 z-50 text-slate-800">
-                <div className="border-b border-slate-100 pb-3 mb-3">
-                  <span className="block font-bold text-sm text-slate-900">{user?.name}</span>
-                  <span className="block text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">{user?.role} Portal</span>
-                </div>
-                <button 
-                  onClick={() => { setShowProfileMenu(false); setActiveTab('profile'); }}
-                  className="w-full text-left p-2 rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 text-xs font-semibold flex items-center gap-2"
-                >
-                  <User className="w-4 h-4 text-slate-400" /> Account details
-                </button>
-                <button 
-                  onClick={() => { setShowProfileMenu(false); setActiveTab('settings'); }}
-                  className="w-full text-left p-2 rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 text-xs font-semibold flex items-center gap-2"
-                >
-                  <Settings className="w-4 h-4 text-slate-400" /> Settings Panel
-                </button>
-                <button 
-                  onClick={logout}
-                  className="w-full text-left p-2 rounded-lg text-red-600 hover:bg-red-50 text-xs font-bold flex items-center gap-2 border-t border-slate-100 mt-2 pt-3"
-                >
-                  <LogOut className="w-4 h-4" /> Sign Out
-                </button>
-              </div>
-            )}
           </div>
+        </nav>
 
+        <div className="p-4 border-t border-slate-100 dark:border-slate-800 shrink-0">
+          <button
+            onClick={logout}
+            className="flex items-center gap-3 px-3 py-2.5 w-full rounded-xl text-sm font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
+          >
+            <LogOut className="w-5 h-5" />
+            Logout
+          </button>
         </div>
-      </header>
+      </aside>
 
-      {/* Main Dashboard Layout Grid */}
-      <div className="flex-1 flex flex-col md:flex-row max-w-7xl mx-auto w-full px-6 py-8 gap-8">
+      {/* Main Content Wrapper */}
+      <div className="flex-1 lg:ml-64 flex flex-col min-h-screen transition-all duration-300">
         
-        {/* Left Sidebar Menu */}
-        <aside className="w-full md:w-64 shrink-0 flex flex-col gap-6">
-          <nav className="bg-white border border-slate-100 rounded-3xl p-4 shadow-xl shadow-slate-200/30 flex flex-col gap-1.5">
+        {/* Top Navbar */}
+        <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 transition-colors duration-300">
+          <div className="flex items-center gap-4">
             <button 
-              onClick={() => setActiveTab('dashboard')} 
-              className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all ${
-                activeTab === 'dashboard' ? 'bg-secondary-500 text-white shadow-lg shadow-secondary-500/20' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
-              }`}
+              onClick={() => setSidebarOpen(true)}
+              className="p-2 -ml-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg lg:hidden"
             >
-              <LayoutDashboard className="w-5 h-5 shrink-0" />
-              Dashboard
+              <Menu className="w-5 h-5" />
             </button>
-            <button 
-              onClick={() => setActiveTab('donate')} 
-              className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all ${
-                activeTab === 'donate' ? 'bg-secondary-500 text-white shadow-lg shadow-secondary-500/20' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
-              }`}
-            >
-              <PlusCircle className="w-5 h-5 shrink-0" />
-              Donate Food
-            </button>
-            <button 
-              onClick={() => setActiveTab('my_donations')} 
-              className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all ${
-                activeTab === 'my_donations' ? 'bg-secondary-500 text-white shadow-lg shadow-secondary-500/20' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
-              }`}
-            >
-              <FolderHeart className="w-5 h-5 shrink-0" />
-              My Donations
-            </button>
-            <button 
-              onClick={() => setActiveTab('track')} 
-              className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all ${
-                activeTab === 'track' ? 'bg-secondary-500 text-white shadow-lg shadow-secondary-500/20' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
-              }`}
-            >
-              <Navigation className="w-5 h-5 shrink-0 animate-pulse" />
-              Track Delivery
-            </button>
-            <button 
-              onClick={() => setActiveTab('history')} 
-              className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all ${
-                activeTab === 'history' ? 'bg-secondary-500 text-white shadow-lg shadow-secondary-500/20' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
-              }`}
-            >
-              <History className="w-5 h-5 shrink-0" />
-              History Log
-            </button>
-            <button 
-              onClick={() => setActiveTab('impact')} 
-              className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all ${
-                activeTab === 'impact' ? 'bg-secondary-500 text-white shadow-lg shadow-secondary-500/20' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
-              }`}
-            >
-              <Leaf className="w-5 h-5 shrink-0" />
-              Our Impact
-            </button>
-            <div className="border-t border-slate-100 my-2 pt-2">
-              <button 
-                onClick={() => setActiveTab('profile')} 
-                className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all ${
-                  activeTab === 'profile' ? 'bg-secondary-500 text-white shadow-lg shadow-secondary-500/20' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
-                }`}
-              >
-                <User className="w-5 h-5 shrink-0" />
-                Profile
-              </button>
-              <button 
-                onClick={() => setActiveTab('settings')} 
-                className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-sm font-bold transition-all ${
-                  activeTab === 'settings' ? 'bg-secondary-500 text-white shadow-lg shadow-secondary-500/20' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
-                }`}
-              >
-                <Settings className="w-5 h-5 shrink-0" />
-                Settings
-              </button>
+            <h1 className="text-lg font-black text-slate-900 dark:text-white hidden sm:block">Donor Portal</h1>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-5">
+            {/* Global Search */}
+            <div ref={searchRef} className="hidden md:block w-64 lg:w-80 relative">
+              <div className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-1.5 focus-within:ring-2 focus-within:ring-primary-500 transition-all">
+                <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search donations..."
+                  className="w-full bg-transparent text-sm text-slate-700 dark:text-slate-200 outline-none px-2 font-medium"
+                />
+                {searchQuery && (
+                  <button onClick={() => setSearchQuery('')} className="text-slate-400 hover:text-slate-600 transition-colors shrink-0">
+                    <XCircle className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
+              {/* Search Dropdown Panel */}
+              {searchQuery.trim() && (
+                <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-xl p-3 z-50 text-slate-800 max-h-80 overflow-y-auto">
+                  <div className="flex flex-col gap-2">
+                    {filteredDonations.length > 0 ? (
+                      filteredDonations.map(d => (
+                        <button
+                          key={d._id}
+                          onClick={() => {
+                            setSearchQuery('');
+                            setSelectedDonation(d);
+                            if (['DELIVERED', 'COMPLETED'].includes(d.status)) {
+                              setActiveTab('history');
+                            } else if (['AVAILABLE'].includes(d.status)) {
+                              setActiveTab('my_donations');
+                            } else {
+                              setActiveTab('track');
+                            }
+                          }}
+                          className="w-full text-left p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 hover:border-primary-100 dark:hover:border-primary-900 hover:bg-primary-50/10 dark:hover:bg-primary-500/5 transition-all flex items-center justify-between gap-4"
+                        >
+                          <div>
+                            <span className="block text-sm font-bold text-slate-800 dark:text-white leading-tight">{d.foodName}</span>
+                            <span className="block text-[10px] text-slate-400 font-semibold mt-0.5">
+                              {d.assignedNGO ? `NGO: ${d.assignedNGO.name}` : 'Awaiting NGO pickup'}
+                            </span>
+                          </div>
+                          <span className={`px-2 py-0.5 rounded-md text-[9px] font-black tracking-wide uppercase shrink-0 ${getStatusStyle(d.status)}`}>
+                            {d.status.replace(/_/g, ' ')}
+                          </span>
+                        </button>
+                      ))
+                    ) : (
+                      <span className="text-xs text-slate-400 text-center py-4 block font-medium">
+                        No matching donations found
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
-          </nav>
-        </aside>
 
-        {/* Right Main Content Block */}
-        <main className="flex-1 flex flex-col gap-6">
+            <button 
+              onClick={() => {
+                setTheme(theme === 'light' ? 'dark' : 'light');
+                if (theme === 'light') document.documentElement.classList.add('dark');
+                else document.documentElement.classList.remove('dark');
+              }}
+              className="p-2 text-slate-400 dark:text-slate-300 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors"
+              title="Toggle Theme"
+            >
+              {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+            </button>
 
+            {/* Notifications */}
+            <div className="relative">
+              <button 
+                onClick={() => setShowNotifications(!showNotifications)}
+                className="p-2 text-slate-400 dark:text-slate-300 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors relative"
+              >
+                <Bell className="w-5 h-5" />
+                {notifications.some(n => !n.read) && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 border-2 border-white dark:border-slate-900"></span>
+                )}
+              </button>
+
+              {showNotifications && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setShowNotifications(false)}></div>
+                  <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-800 z-50 overflow-hidden flex flex-col max-h-[80vh]">
+                    <div className="flex items-center justify-between p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+                      <h3 className="font-bold text-slate-900 dark:text-white">Notifications</h3>
+                      <button 
+                        onClick={markAllNotificationsRead} 
+                        className="text-xs font-semibold text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
+                      >
+                        Clear markers
+                      </button>
+                    </div>
+                    
+                    <div className="overflow-y-auto scrollbar-hide flex-1 p-2 space-y-2">
+                      {notifications.length > 0 ? (
+                        notifications.map(n => (
+                          <div key={n.id} className={`p-3 rounded-xl border text-xs leading-relaxed ${n.read ? 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400' : 'bg-primary-50/50 dark:bg-primary-500/5 border-primary-100/30 dark:border-primary-500/20 text-slate-700 dark:text-slate-300 font-semibold'}`}>
+                            {n.message}
+                          </div>
+                        ))
+                      ) : (
+                        <div className="p-8 text-center text-slate-500 dark:text-slate-400 flex flex-col items-center">
+                          <Bell className="w-8 h-8 mb-3 opacity-20" />
+                          <p className="text-sm font-semibold">No notifications yet</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="h-8 w-px bg-slate-200 dark:bg-slate-700 hidden sm:block"></div>
+            
+            <div className="flex items-center gap-3">
+              <div className="hidden sm:block text-right">
+                <p className="text-sm font-bold text-slate-900 dark:text-white">{user?.name || 'My Profile'}</p>
+                <p className="text-xs font-semibold text-slate-400 dark:text-slate-500">{user?.role || 'Donor'} Portal</p>
+              </div>
+              <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 border-2 border-white dark:border-slate-700 shadow-sm flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold overflow-hidden">
+                 {user?.profileImage ? (
+                   <img src={user.profileImage} alt="Profile" className="w-full h-full object-cover" />
+                 ) : (
+                   user?.name?.charAt(0).toUpperCase() || 'U'
+                 )}
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-hidden">
+
+          {/* TAB RENDERING */}
           {/* TAB 1: DASHBOARD OVERVIEW */}
           {activeTab === 'dashboard' && (
             <DonorOverview 

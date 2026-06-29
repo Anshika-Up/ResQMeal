@@ -9,7 +9,7 @@ import {
 
 /* ─────────────── status config ─────────────── */
 const STATUS_CFG = {
-  AVAILABLE:            { label: 'Available',          color: 'bg-slate-100 text-slate-600 border-slate-200' },
+  AVAILABLE:            { label: 'Available',          color: 'bg-slate-100 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700' },
   REQUESTED:            { label: 'Requested',           color: 'bg-amber-50 text-amber-700 border-amber-200' },
   LOCKED:               { label: 'Locked',              color: 'bg-orange-50 text-orange-700 border-orange-200' },
   VOLUNTEER_ASSIGNED:   { label: 'Volunteer Assigned',  color: 'bg-blue-50 text-blue-700 border-blue-200' },
@@ -19,7 +19,7 @@ const STATUS_CFG = {
   DELIVERED:            { label: 'Delivered',           color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   COMPLETED:            { label: 'Completed',           color: 'bg-emerald-50 text-emerald-800 border-emerald-300' },
   EXPIRED:              { label: 'Expired',             color: 'bg-red-50 text-red-600 border-red-200' },
-  CANCELLED:            { label: 'Cancelled',           color: 'bg-slate-100 text-slate-500 border-slate-200' },
+  CANCELLED:            { label: 'Cancelled',           color: 'bg-slate-100 text-slate-500 border-slate-200 dark:border-slate-700' },
 };
 
 const fmt = (dateStr) =>
@@ -117,13 +117,13 @@ const DetailModal = ({ donation: d, onClose }) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" />
       <div
-        className="relative bg-white rounded-3xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto animate-slide-up"
+        className="relative bg-white dark:bg-slate-900 rounded-3xl shadow-md w-full max-w-xl max-h-[90vh] overflow-y-auto animate-slide-up transition-all duration-300"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between rounded-t-3xl z-10">
+        <div className="sticky top-0 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 px-6 py-4 flex items-center justify-between rounded-t-3xl z-10 transition-all duration-300">
           <div>
-            <h3 className="font-black text-slate-900 text-lg tracking-tight">{d.foodName}</h3>
+            <h3 className="font-black text-slate-900 dark:text-white text-lg tracking-tight transition-all duration-300">{d.foodName}</h3>
             <p className="text-xs text-slate-400 font-semibold mt-0.5">#{d._id?.slice(-8).toUpperCase()}</p>
           </div>
           <div className="flex items-center gap-3">
@@ -234,7 +234,7 @@ const DetailModal = ({ donation: d, onClose }) => {
             </button>
             <button
               onClick={onClose}
-              className="flex items-center justify-center gap-2 border border-slate-200 text-slate-600 font-bold text-sm px-5 py-3.5 rounded-2xl hover:bg-slate-50 transition-all"
+              className="flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 font-bold text-sm px-5 py-3.5 rounded-2xl hover:bg-slate-50 dark:bg-slate-800/50 transition-all"
             >
               Close
             </button>
@@ -249,7 +249,7 @@ const DetailModal = ({ donation: d, onClose }) => {
 const Section = ({ title, children }) => (
   <div>
     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">{title}</p>
-    <div className="bg-slate-50 rounded-2xl border border-slate-100 p-4 flex flex-col gap-2.5">
+    <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 p-4 flex flex-col gap-2.5 transition-all duration-300">
       {children}
     </div>
   </div>
@@ -257,12 +257,12 @@ const Section = ({ title, children }) => (
 
 const Row = ({ icon: Icon, label, value }) => (
   <div className="flex items-start gap-2.5">
-    <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 mt-0.5">
+    <div className="w-6 h-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 mt-0.5 transition-all duration-300">
       <Icon className="w-3 h-3 text-slate-400" />
     </div>
     <div className="flex-1 min-w-0">
       <p className="text-[9px] text-slate-400 font-black uppercase tracking-wider">{label}</p>
-      <p className="text-xs font-bold text-slate-700 leading-snug mt-0.5 break-words">{value}</p>
+      <p className="text-xs font-bold text-slate-700 dark:text-slate-300 leading-snug mt-0.5 break-words transition-all duration-300">{value}</p>
     </div>
   </div>
 );
@@ -345,7 +345,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
         {/* ─── Header ─── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-3xl font-black text-slate-900 tracking-tight">Donation History</h2>
+            <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight transition-all duration-300">Donation History</h2>
             <p className="text-slate-400 text-sm font-semibold mt-1">
               {filtered.length} record{filtered.length !== 1 ? 's' : ''} found
             </p>
@@ -360,7 +360,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
                 value={search}
                 onChange={e => { setSearch(e.target.value); setPage(1); }}
                 placeholder="Search food, NGO, volunteer…"
-                className="pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 placeholder-slate-400 outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all w-56"
+                className="pl-9 pr-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all w-56"
               />
             </div>
             <button
@@ -368,7 +368,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
               className={`flex items-center gap-1.5 border font-bold text-xs px-3 py-2.5 rounded-xl transition-all ${
                 showFilter
                   ? 'bg-primary-50 border-primary-300 text-primary-700'
-                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:bg-slate-800/50'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" /> Filter
@@ -378,7 +378,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
 
         {/* ─── Filter panel ─── */}
         {showFilter && (
-          <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-md flex flex-wrap gap-3 items-center">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-4 shadow-md flex flex-wrap gap-3 items-center transition-all duration-300">
             <span className="text-xs font-black text-slate-400 uppercase tracking-wider">Status:</span>
             {TABS.map(t => (
               <button
@@ -387,7 +387,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
                 className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition-all ${
                   statusF === t.key
                     ? 'bg-primary-500 text-white border-primary-500 shadow-sm'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300'
+                    : 'bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-slate-300'
                 }`}
               >
                 {t.label}
@@ -399,7 +399,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
               <select
                 value={sortKey}
                 onChange={e => { setSortKey(e.target.value); setPage(1); }}
-                className="text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 outline-none"
+                className="text-xs font-bold bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-slate-700 dark:text-slate-300 outline-none transition-all duration-300"
               >
                 <option value="date_desc">Newest First</option>
                 <option value="date_asc">Oldest First</option>
@@ -412,12 +412,12 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
         {/* ─── Summary cards ─── */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: 'Total',     count: donations.filter(d => HISTORY_STATUSES.includes(d.status)).length,                color: 'from-slate-100 to-slate-50', text: 'text-slate-700' },
+            { label: 'Total',     count: donations.filter(d => HISTORY_STATUSES.includes(d.status)).length,                color: 'from-slate-100 to-slate-50', text: 'text-slate-700 dark:text-slate-300' },
             { label: 'Completed', count: donations.filter(d => ['DELIVERED','COMPLETED'].includes(d.status)).length,       color: 'from-emerald-50 to-green-50', text: 'text-emerald-700' },
             { label: 'Expired',   count: donations.filter(d => d.status === 'EXPIRED').length,                             color: 'from-red-50 to-rose-50',      text: 'text-red-600' },
             { label: 'Cancelled', count: donations.filter(d => d.status === 'CANCELLED').length,                           color: 'from-slate-100 to-slate-50',   text: 'text-slate-500' },
           ].map(({ label, count, color, text }) => (
-            <div key={label} className={`bg-gradient-to-br ${color} border border-slate-100 rounded-2xl p-4`}>
+            <div key={label} className={`bg-gradient-to-br ${color} border border-slate-100 dark:border-slate-800 rounded-2xl p-4 transition-all duration-300`}>
               <p className={`text-2xl font-black ${text}`}>{count}</p>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{label}</p>
             </div>
@@ -426,28 +426,28 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
 
         {/* ─── Table ─── */}
         {filtered.length === 0 ? (
-          <div className="bg-white border border-slate-100 rounded-3xl py-24 text-center shadow-md flex flex-col items-center gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl py-24 text-center shadow-md flex flex-col items-center gap-4 transition-all duration-300">
             <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center">
               <History className="w-8 h-8 text-slate-300" />
             </div>
             <div>
-              <p className="font-black text-slate-700 text-lg">No history found</p>
+              <p className="font-black text-slate-700 dark:text-slate-300 text-lg transition-all duration-300">No history found</p>
               <p className="text-slate-400 text-sm font-medium mt-1">
                 {search ? 'Try a different search term.' : 'Completed donations will appear here.'}
               </p>
             </div>
           </div>
         ) : (
-          <div className="bg-white border border-slate-100 rounded-3xl shadow-xl shadow-slate-200/30 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden transition-all duration-300">
 
             {/* Desktop table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/60">
+                  <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 transition-all duration-300">
                     <th className="text-left px-5 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider w-8">#</th>
                     <th
-                      className="text-left px-5 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-600 transition-colors select-none"
+                      className="text-left px-5 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-600 dark:text-slate-400 transition-colors select-none"
                       onClick={() => handleSort('name')}
                     >
                       <div className="flex items-center gap-1.5">Food <SortIcon k="name" /></div>
@@ -456,7 +456,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
                     <th className="text-left px-5 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider">Volunteer</th>
                     <th className="text-left px-5 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider">Status</th>
                     <th
-                      className="text-left px-5 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-600 transition-colors select-none"
+                      className="text-left px-5 py-3.5 text-[10px] font-black text-slate-400 uppercase tracking-wider cursor-pointer hover:text-slate-600 dark:text-slate-400 transition-colors select-none"
                       onClick={() => handleSort('date')}
                     >
                       <div className="flex items-center gap-1.5">Date <SortIcon k="date" /></div>
@@ -489,7 +489,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
                                 : <Package className="w-4 h-4 text-slate-400" />}
                             </div>
                             <div>
-                              <p className="font-bold text-slate-900 text-sm">{d.foodName}</p>
+                              <p className="font-bold text-slate-900 dark:text-white text-sm transition-all duration-300">{d.foodName}</p>
                               <p className="text-[10px] text-slate-400 font-semibold">{d.quantity}</p>
                             </div>
                           </div>
@@ -500,7 +500,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
                           {d.assignedNGO ? (
                             <div className="flex items-center gap-2">
                               <Building2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                              <span className="text-sm font-semibold text-slate-700 truncate max-w-[140px]">
+                              <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 truncate max-w-[140px] transition-all duration-300">
                                 {d.assignedNGO.name}
                               </span>
                             </div>
@@ -514,7 +514,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
                           {d.assignedVolunteer ? (
                             <div className="flex items-center gap-2">
                               <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              <span className="text-sm font-semibold text-slate-700 truncate max-w-[120px]">
+                              <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 truncate max-w-[120px] transition-all duration-300">
                                 {d.assignedVolunteer.name}
                               </span>
                             </div>
@@ -532,7 +532,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
 
                         {/* Date */}
                         <td className="px-5 py-4">
-                          <p className="text-xs font-bold text-slate-700">{fmt(d.createdAt)}</p>
+                          <p className="text-xs font-bold text-slate-700 dark:text-slate-300 transition-all duration-300">{fmt(d.createdAt)}</p>
                           <p className="text-[10px] text-slate-400 font-semibold">
                             {new Date(d.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                           </p>
@@ -572,7 +572,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
                   <div key={d._id} className="p-4 flex flex-col gap-3">
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <p className="font-bold text-slate-900 text-sm">{d.foodName}</p>
+                        <p className="font-bold text-slate-900 dark:text-white text-sm transition-all duration-300">{d.foodName}</p>
                         <p className="text-[10px] text-slate-400 font-semibold">{d.quantity} • {fmt(d.createdAt)}</p>
                       </div>
                       <span className={`text-[10px] font-black px-2.5 py-1 rounded-full border shrink-0 ${cfg.color}`}>
@@ -608,7 +608,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
 
             {/* Pagination */}
             {totalPages > 1 && (
-              <div className="border-t border-slate-100 px-5 py-4 flex items-center justify-between">
+              <div className="border-t border-slate-100 dark:border-slate-800 px-5 py-4 flex items-center justify-between transition-all duration-300">
                 <p className="text-xs font-semibold text-slate-400">
                   Page {page} of {totalPages} · {filtered.length} records
                 </p>
@@ -616,7 +616,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
                   <button
                     onClick={() => setPage(p => Math.max(1, p - 1))}
                     disabled={page === 1}
-                    className="w-8 h-8 rounded-xl border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                    className="w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:bg-slate-50 dark:bg-slate-800/50 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -637,7 +637,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
                             className={`w-8 h-8 rounded-xl text-xs font-bold transition-all ${
                               page === p
                                 ? 'bg-primary-500 text-white shadow-sm'
-                                : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
+                                : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:bg-slate-800/50'
                             }`}
                           >
                             {p}
@@ -647,7 +647,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
                   <button
                     onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                     disabled={page === totalPages}
-                    className="w-8 h-8 rounded-xl border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                    className="w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:bg-slate-50 dark:bg-slate-800/50 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>

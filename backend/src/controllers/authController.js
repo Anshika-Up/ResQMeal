@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const sendEmail = require('../utils/sendEmail');
 const { cloudinary } = require('../config/cloudinary');
+const UAParser = require('ua-parser-js');
 
 // Helper to generate JWT
 const generateToken = (id) => {
@@ -21,6 +22,11 @@ const generateToken = (id) => {
 const register = async (req, res, next) => {
   try {
     const { name, email, password, role, phoneNumber, profileImage, ...additionalInfo } = req.body;
+
+    // Block admin registration
+    if (role === 'admin' || role === 'super_admin') {
+      return res.status(403).json({ message: 'Admin registration is not allowed' });
+    }
 
     // Check if user already exists
     const userExists = await User.findOne({ email });
@@ -100,15 +106,29 @@ const login = async (req, res, next) => {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
-    // Check if volunteer is approved (optional: user can still log in, but application is pending)
-    let extraDetails = {};
-    if (user.role === 'volunteer') {
-      const volunteerProfile = await VolunteerProfile.findOne({ user: user._id });
-      extraDetails.volunteerStatus = volunteerProfile ? volunteerProfile.status : 'PENDING';
-    } else if (user.role === 'ngo_admin') {
-      const ngoProfile = await NGOProfile.findOne({ user: user._id });
-      extraDetails.isVerified = ngoProfile ? ngoProfile.isVerified : false;
+    // Track Login Activity
+    const parser = new UAParser(req.headers['user-agent']);
+    const browser = parser.getBrowser();
+    const os = parser.getOS();
+    const deviceName = os.name ? `${os.name} ${os.version || ''}` : 'Unknown Device';
+    const browserName = browser.name ? `${browser.name} ${browser.version || ''}` : 'Unknown Browser';
+    
+    // We get IP from x-forwarded-for or connection.remoteAddress
+    let ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress || 'Unknown IP';
+    if (ipAddress === '::1' || ipAddress === '127.0.0.1') ipAddress = 'Localhost';
+
+    user.loginActivity.unshift({
+      device: deviceName,
+      browser: browserName,
+      ipAddress: ipAddress,
+      timestamp: new Date()
+    });
+    
+    // Keep only last 10 logins
+    if (user.loginActivity.length > 10) {
+      user.loginActivity = user.loginActivity.slice(0, 10);
     }
+    await user.save();
 
     res.json({
       _id: user._id,
@@ -116,6 +136,7 @@ const login = async (req, res, next) => {
       email: user.email,
       role: user.role,
       token: generateToken(user._id),
+      loginActivity: user.loginActivity,
       ...extraDetails
     });
   } catch (error) {
@@ -140,7 +161,15 @@ const getMe = async (req, res, next) => {
     }
 
     res.json({
-      user,
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        phoneNumber: user.phoneNumber,
+        profileImage: user.profileImage,
+        loginActivity: user.loginActivity
+      },
       profile
     });
   } catch (error) {
@@ -298,6 +327,7 @@ const updateProfile = async (req, res, next) => {
       profileImage: user.profileImage,
       address:      user.address,
       organization: user.organization,
+      loginActivity: user.loginActivity,
       createdAt:    user.createdAt,
     });
   } catch (error) {
@@ -378,6 +408,25 @@ const deleteAccount = async (req, res, next) => {
   }
 };
 
+/**
+ * @desc    Logout from all devices (invalidate all tokens)
+ * @route   POST /api/auth/logout-all
+ * @access  Private
+ */
+const logoutAllDevices = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    user.lastLogoutAll = Date.now();
+    await user.save();
+
+    res.json({ message: 'Successfully logged out from all devices.' });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   register,
   login,
@@ -386,5 +435,6 @@ module.exports = {
   resetPassword,
   updateProfile,
   changePassword,
-  deleteAccount
+  deleteAccount,
+  logoutAllDevices
 };

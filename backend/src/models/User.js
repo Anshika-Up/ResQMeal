@@ -26,7 +26,12 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: ['donor', 'ngo_admin', 'volunteer', 'super_admin'],
-      required: true
+      default: 'donor'
+    },
+    accountStatus: {
+      type: String,
+      enum: ['ACTIVE', 'SUSPENDED'],
+      default: 'ACTIVE'
     },
     phoneNumber: {
       type: String,
@@ -48,6 +53,17 @@ const userSchema = new mongoose.Schema(
       type: String
     },
     resetPasswordExpire: {
+      type: Date
+    },
+    loginActivity: [
+      {
+        device: String,
+        browser: String,
+        ipAddress: String,
+        timestamp: { type: Date, default: Date.now }
+      }
+    ],
+    lastLogoutAll: {
       type: Date
     }
   },

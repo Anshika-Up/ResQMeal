@@ -19,7 +19,7 @@ const Toggle = ({ checked, onChange }) => (
     aria-checked={checked}
   >
     <span
-      className={`inline-block w-5 h-5 bg-white rounded-full shadow-md transform transition-transform duration-300 ${
+      className={`inline-block w-5 h-5 bg-white dark:bg-slate-900 rounded-full shadow-md transform transition-transform duration-300 ${
         checked ? 'translate-x-6' : 'translate-x-0.5'
       }`}
     />
@@ -28,13 +28,13 @@ const Toggle = ({ checked, onChange }) => (
 
 /* ─────────────── Section wrapper ─────────────── */
 const Section = ({ icon: Icon, title, subtitle, iconColor = 'text-slate-500', iconBg = 'bg-slate-100', children }) => (
-  <div className="bg-white border border-slate-100 rounded-3xl shadow-xl shadow-slate-200/30 overflow-hidden">
-    <div className={`px-6 py-5 border-b border-slate-100 flex items-center gap-4`}>
+  <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden transition-all duration-300">
+    <div className={`px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-4 transition-all duration-300`}>
       <div className={`w-10 h-10 rounded-2xl ${iconBg} flex items-center justify-center shrink-0`}>
         <Icon className={`w-5 h-5 ${iconColor}`} />
       </div>
       <div>
-        <h3 className="font-black text-slate-900 text-base tracking-tight">{title}</h3>
+        <h3 className="font-black text-slate-900 dark:text-white text-base tracking-tight transition-all duration-300">{title}</h3>
         {subtitle && <p className="text-[10px] text-slate-400 font-semibold mt-0.5">{subtitle}</p>}
       </div>
     </div>
@@ -46,7 +46,7 @@ const Section = ({ icon: Icon, title, subtitle, iconColor = 'text-slate-500', ic
 const Row = ({ label, sub, children, border = true }) => (
   <div className={`flex items-center justify-between gap-6 py-4 ${border ? 'border-b border-slate-50 last:border-b-0' : ''}`}>
     <div>
-      <p className="text-sm font-bold text-slate-800">{label}</p>
+      <p className="text-sm font-bold text-slate-800 dark:text-slate-200 transition-all duration-300">{label}</p>
       {sub && <p className="text-[10px] text-slate-400 font-semibold mt-0.5">{sub}</p>}
     </div>
     <div className="shrink-0">{children}</div>
@@ -86,9 +86,9 @@ const PwField = ({ label, value, onChange, show, onToggle, placeholder }) => (
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        className="w-full pl-10 pr-10 py-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-slate-800 placeholder-slate-300 outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+        className="w-full pl-10 pr-10 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-semibold text-slate-800 dark:text-slate-200 placeholder-slate-300 outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
       />
-      <button type="button" onClick={onToggle} className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+      <button type="button" onClick={onToggle} className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:text-slate-400 transition-all duration-300">
         {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
       </button>
     </div>
@@ -246,14 +246,14 @@ const DonorSettings = ({ user, logout }) => {
 
         {/* ─── Header ─── */}
         <div>
-          <h2 className="text-3xl font-black text-slate-900 tracking-tight">Settings</h2>
+          <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight transition-all duration-300">Settings</h2>
           <p className="text-slate-400 text-sm font-semibold mt-1">Manage your account preferences, security, and privacy</p>
         </div>
 
         {/* ══════════════════════════════════
             1. CHANGE PASSWORD
         ══════════════════════════════════ */}
-        <Section icon={Lock} title="Change Password" subtitle="Keep your account secure with a strong password" iconBg="bg-slate-100" iconColor="text-slate-600">
+        <Section icon={Lock} title="Change Password" subtitle="Keep your account secure with a strong password" iconBg="bg-slate-100" iconColor="text-slate-600 dark:text-slate-400">
           <form onSubmit={handlePwChange} className="flex flex-col gap-4">
             <Toast type={pwMsg.type} message={pwMsg.text} onDismiss={() => setPwMsg({ type:'', text:'' })} />
             <div className="grid sm:grid-cols-3 gap-4">
@@ -302,7 +302,7 @@ const DonorSettings = ({ user, logout }) => {
         <Section icon={Bell} title="Notification Preferences" subtitle="Choose how and when ResQMeal contacts you" iconBg="bg-amber-50" iconColor="text-amber-500">
           {prefsSaved && <Toast type="success" message={prefsSaved} onDismiss={() => setPrefsSaved('')} />}
 
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest pb-3 border-b border-slate-100 mb-1">Email Notifications</p>
+          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest pb-3 border-b border-slate-100 dark:border-slate-800 mb-1 transition-all duration-300">Email Notifications</p>
           <Row label="Donation Status Updates" sub="Get notified when an NGO claims or volunteer picks up your food">
             <Toggle checked={prefs.emailOnStatusChange} onChange={() => togglePref('emailOnStatusChange')} />
           </Row>
@@ -316,7 +316,7 @@ const DonorSettings = ({ user, logout }) => {
             <Toggle checked={prefs.marketingEmails} onChange={() => togglePref('marketingEmails')} />
           </Row>
 
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest pt-4 pb-3 border-b border-slate-100 mt-2">In-App & Real-Time</p>
+          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest pt-4 pb-3 border-b border-slate-100 dark:border-slate-800 mt-2 transition-all duration-300">In-App & Real-Time</p>
           <Row label="Browser / Push Notifications" sub="Real-time delivery alerts directly in your browser">
             <Toggle checked={prefs.pushNotifications} onChange={() => togglePref('pushNotifications')} />
           </Row>
@@ -359,7 +359,7 @@ const DonorSettings = ({ user, logout }) => {
           </Row>
 
           <Row label="Two-Factor Authentication" sub="Add an extra security layer to your login (coming soon)">
-            <span className="text-xs font-bold text-slate-400 bg-slate-100 border border-slate-200 px-3 py-1 rounded-full">Coming Soon</span>
+            <span className="text-xs font-bold text-slate-400 bg-slate-100 border border-slate-200 dark:border-slate-700 px-3 py-1 rounded-full transition-all duration-300">Coming Soon</span>
           </Row>
 
           <Row label="Data Retention Policy" sub="ResQMeal stores your data for up to 3 years after account closure">
@@ -383,7 +383,7 @@ const DonorSettings = ({ user, logout }) => {
           </Row>
 
           <Row label="Member Since" sub="Account creation date">
-            <span className="text-xs font-bold text-slate-700">
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-300 transition-all duration-300">
               {user?.createdAt
                 ? new Date(user.createdAt).toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric' })
                 : '—'}
@@ -411,7 +411,7 @@ const DonorSettings = ({ user, logout }) => {
             { label: 'Privacy Policy',     value: 'View Policy →', link: true },
           ].map(({ label, value, link }) => (
             <Row key={label} label={label}>
-              <span className={`text-xs font-bold ${link ? 'text-primary-600 cursor-pointer hover:underline' : 'text-slate-600'}`}>
+              <span className={`text-xs font-bold ${link ? 'text-primary-600 cursor-pointer hover:underline' : 'text-slate-600 dark:text-slate-400'} transition-all duration-300`}>
                 {value}
               </span>
             </Row>
@@ -458,16 +458,16 @@ const DonorSettings = ({ user, logout }) => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setShowDeleteModal(false)}>
           <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" />
           <div
-            className="relative bg-white rounded-3xl shadow-2xl w-full max-w-md animate-slide-up"
+            className="relative bg-white dark:bg-slate-900 rounded-3xl shadow-md w-full max-w-md animate-slide-up transition-all duration-300"
             onClick={e => e.stopPropagation()}
           >
             {/* Modal header */}
-            <div className="px-6 py-5 border-b border-slate-100 flex items-center gap-3">
+            <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3 transition-all duration-300">
               <div className="w-10 h-10 rounded-2xl bg-red-100 flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5 text-red-500" />
               </div>
               <div className="flex-1">
-                <h3 className="font-black text-slate-900 text-base">Delete Account</h3>
+                <h3 className="font-black text-slate-900 dark:text-white text-base transition-all duration-300">Delete Account</h3>
                 <p className="text-[10px] text-slate-400 font-semibold">This action is permanent and irreversible.</p>
               </div>
               <button onClick={() => { setShowDeleteModal(false); setDeleteMsg({ type:'', text:'' }); setConfirmTyped(''); setDeletePw(''); }} className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center">
@@ -491,7 +491,7 @@ const DonorSettings = ({ user, logout }) => {
                   value={confirmTyped}
                   onChange={e => setConfirmTyped(e.target.value)}
                   placeholder="DELETE"
-                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-400 transition-all"
+                  className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-bold text-slate-800 dark:text-slate-200 outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-400 transition-all"
                 />
               </div>
 
@@ -506,7 +506,7 @@ const DonorSettings = ({ user, logout }) => {
                     value={deletePw}
                     onChange={e => setDeletePw(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full pl-10 pr-10 py-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-slate-800 placeholder-slate-300 outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-400 transition-all"
+                    className="w-full pl-10 pr-10 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-semibold text-slate-800 dark:text-slate-200 placeholder-slate-300 outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-400 transition-all"
                   />
                   <button type="button" onClick={() => setShowDeletePw(s => !s)} className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400">
                     {showDeletePw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -526,7 +526,7 @@ const DonorSettings = ({ user, logout }) => {
                 <button
                   type="button"
                   onClick={() => { setShowDeleteModal(false); setDeleteMsg({ type:'', text:'' }); setConfirmTyped(''); setDeletePw(''); }}
-                  className="border border-slate-200 text-slate-600 font-bold text-sm px-5 py-3.5 rounded-2xl hover:bg-slate-50 transition-all"
+                  className="border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 font-bold text-sm px-5 py-3.5 rounded-2xl hover:bg-slate-50 dark:bg-slate-800/50 transition-all"
                 >
                   Cancel
                 </button>

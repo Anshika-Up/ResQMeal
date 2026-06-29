@@ -121,12 +121,12 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         
         {/* KPI 1: Total Meals Donated */}
-        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/20 text-left flex items-center gap-4 hover:scale-[1.02] transition-transform duration-300">
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm text-left flex items-center gap-4 hover:scale-[1.02] transition-transform duration-300">
           <div className="w-12 h-12 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
             <span className="text-xl">🍽️</span>
           </div>
           <div>
-            <span className="block text-2xl font-black text-slate-900 tracking-tight leading-none">
+            <span className="block text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-none transition-all duration-300">
               {totalMeals}
             </span>
             <span className="block text-xs font-bold text-slate-400 mt-1 uppercase tracking-wider">
@@ -136,12 +136,12 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
         </div>
 
         {/* KPI 2: Active Donations */}
-        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/20 text-left flex items-center gap-4 hover:scale-[1.02] transition-transform duration-300">
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm text-left flex items-center gap-4 hover:scale-[1.02] transition-transform duration-300">
           <div className="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
             <span className="text-xl">📦</span>
           </div>
           <div>
-            <span className="block text-2xl font-black text-slate-900 tracking-tight leading-none">
+            <span className="block text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-none transition-all duration-300">
               {activeDeliveries}
             </span>
             <span className="block text-xs font-bold text-slate-400 mt-1 uppercase tracking-wider">
@@ -151,12 +151,12 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
         </div>
 
         {/* KPI 3: Completed Deliveries */}
-        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/20 text-left flex items-center gap-4 hover:scale-[1.02] transition-transform duration-300">
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm text-left flex items-center gap-4 hover:scale-[1.02] transition-transform duration-300">
           <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
             <span className="text-xl">✅</span>
           </div>
           <div>
-            <span className="block text-2xl font-black text-slate-900 tracking-tight leading-none">
+            <span className="block text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-none transition-all duration-300">
               {completedDeliveries}
             </span>
             <span className="block text-xs font-bold text-slate-400 mt-1 uppercase tracking-wider">
@@ -166,12 +166,12 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
         </div>
 
         {/* KPI 4: Food Waste Prevented */}
-        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/20 text-left flex items-center gap-4 hover:scale-[1.02] transition-transform duration-300">
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm text-left flex items-center gap-4 hover:scale-[1.02] transition-transform duration-300">
           <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
             <span className="text-xl">🌱</span>
           </div>
           <div>
-            <span className="block text-2xl font-black text-slate-900 tracking-tight leading-none">
+            <span className="block text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-none transition-all duration-300">
               {foodWastePrevented} kg
             </span>
             <span className="block text-xs font-bold text-slate-400 mt-1 uppercase tracking-wider">
@@ -185,10 +185,10 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
       <div className="grid lg:grid-cols-2 gap-8">
         
         {/* Chart 1: Donations by Month (SVG Bar Chart) */}
-        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/20 text-left">
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm text-left transition-all duration-300">
           <div className="flex items-center justify-between border-b border-slate-50 pb-3 mb-6">
             <div>
-              <h4 className="font-extrabold text-slate-900 text-base">Donations by Month</h4>
+              <h4 className="font-extrabold text-slate-900 dark:text-white text-base transition-all duration-300">Donations by Month</h4>
               <p className="text-slate-400 text-xs mt-0.5">Frequency of listings posted per calendar month</p>
             </div>
             <TrendingUp className="w-5 h-5 text-orange-500" />
@@ -292,10 +292,10 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
         </div>
 
         {/* Chart 2: Cumulative Meals Rescued (SVG Smooth Line/Area Chart) */}
-        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/20 text-left">
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm text-left transition-all duration-300">
           <div className="flex items-center justify-between border-b border-slate-50 pb-3 mb-6">
             <div>
-              <h4 className="font-extrabold text-slate-900 text-base">Meals Rescued Over Time</h4>
+              <h4 className="font-extrabold text-slate-900 dark:text-white text-base transition-all duration-300">Meals Rescued Over Time</h4>
               <p className="text-slate-400 text-xs mt-0.5">Cumulative sum index of meal portions rescued</p>
             </div>
             <TrendingUp className="w-5 h-5 text-emerald-500" />
@@ -416,10 +416,10 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
       <div className="grid lg:grid-cols-12 gap-8">
         
         {/* Recent Activity Timeline Feed */}
-        <div className="lg:col-span-5 bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/20 text-left">
+        <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm text-left transition-all duration-300">
           <div className="border-b border-slate-50 pb-3 mb-6 flex items-center justify-between">
             <div>
-              <h4 className="font-extrabold text-slate-900 text-base">Recent Activity</h4>
+              <h4 className="font-extrabold text-slate-900 dark:text-white text-base transition-all duration-300">Recent Activity</h4>
               <p className="text-slate-400 text-xs mt-0.5">Surplus alerts and logistics event logs</p>
             </div>
             <Clock className="w-5 h-5 text-slate-400" />
@@ -433,8 +433,8 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
               </div>
               <div className="flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-extrabold text-slate-900 text-xs">New donation posted</span>
-                  <span className="text-[10px] text-slate-400 font-semibold bg-slate-50 px-2 py-0.5 rounded-full shrink-0">5 mins ago</span>
+                  <span className="font-extrabold text-slate-900 dark:text-white text-xs transition-all duration-300">New donation posted</span>
+                  <span className="text-[10px] text-slate-400 font-semibold bg-slate-50 dark:bg-slate-800/50 px-2 py-0.5 rounded-full shrink-0 transition-all duration-300">5 mins ago</span>
                 </div>
                 <p className="text-slate-500 text-[11px] font-semibold mt-1">A surplus batch of Vegetarian Buffet Servings was registered.</p>
               </div>
@@ -447,8 +447,8 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
               </div>
               <div className="flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-extrabold text-slate-900 text-xs">Volunteer assigned</span>
-                  <span className="text-[10px] text-slate-400 font-semibold bg-slate-50 px-2 py-0.5 rounded-full shrink-0">2 hours ago</span>
+                  <span className="font-extrabold text-slate-900 dark:text-white text-xs transition-all duration-300">Volunteer assigned</span>
+                  <span className="text-[10px] text-slate-400 font-semibold bg-slate-50 dark:bg-slate-800/50 px-2 py-0.5 rounded-full shrink-0 transition-all duration-300">2 hours ago</span>
                 </div>
                 <p className="text-slate-500 text-[11px] font-semibold mt-1">Hope Feeding Foundation assigned volunteer delivery rider.</p>
               </div>
@@ -461,8 +461,8 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
               </div>
               <div className="flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-extrabold text-slate-900 text-xs">Donation completed</span>
-                  <span className="text-[10px] text-slate-400 font-semibold bg-slate-50 px-2 py-0.5 rounded-full shrink-0">Yesterday</span>
+                  <span className="font-extrabold text-slate-900 dark:text-white text-xs transition-all duration-300">Donation completed</span>
+                  <span className="text-[10px] text-slate-400 font-semibold bg-slate-50 dark:bg-slate-800/50 px-2 py-0.5 rounded-full shrink-0 transition-all duration-300">Yesterday</span>
                 </div>
                 <p className="text-slate-500 text-[11px] font-semibold mt-1">15 kg of surplus bakery products safely handed over to NGO hub.</p>
               </div>
@@ -471,15 +471,15 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
         </div>
 
         {/* Recent Listings Card (Quick Tab Access) */}
-        <div className="lg:col-span-7 bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/20 text-left">
+        <div className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm text-left transition-all duration-300">
           <div className="flex items-center justify-between border-b border-slate-50 pb-3 mb-6">
             <div>
-              <h4 className="font-extrabold text-slate-900 text-base">Recent Postings</h4>
+              <h4 className="font-extrabold text-slate-900 dark:text-white text-base transition-all duration-300">Recent Postings</h4>
               <p className="text-slate-400 text-xs mt-0.5">Quick lookup of your last few surplus submissions</p>
             </div>
             <button 
               onClick={() => setActiveTab('my_donations')}
-              className="text-xs text-secondary-600 hover:text-secondary-700 font-bold flex items-center gap-0.5 transition-colors"
+              className="text-xs text-primary-600 hover:text-primary-700 font-bold flex items-center gap-0.5 transition-colors"
             >
               See all <ChevronRight className="w-4 h-4" />
             </button>
@@ -487,15 +487,15 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
 
           {loading ? (
             <div className="py-16 flex flex-col justify-center items-center gap-3">
-              <div className="w-8 h-8 border-3 border-secondary-500 border-t-transparent rounded-full animate-spin"></div>
+              <div className="w-8 h-8 border-3 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
               <span className="text-xs text-slate-400 font-bold">Refreshing list...</span>
             </div>
           ) : donations.length > 0 ? (
             <div className="flex flex-col gap-3">
               {donations.slice(0, 3).map((d) => (
-                <div key={d._id} className="p-3.5 rounded-2xl border border-slate-100 bg-slate-50/30 hover:bg-slate-50 transition-all flex items-center justify-between gap-4">
+                <div key={d._id} className="p-3.5 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/30 hover:bg-slate-50 dark:bg-slate-800/50 transition-all flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-white border border-slate-100 overflow-hidden flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 overflow-hidden flex items-center justify-center shrink-0 transition-all duration-300">
                       {d.images && d.images[0] ? (
                         <img src={d.images[0]} alt="Food" className="w-full h-full object-cover" />
                       ) : (
@@ -503,7 +503,7 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
                       )}
                     </div>
                     <div>
-                      <span className="block font-extrabold text-sm text-slate-900 leading-tight">{d.foodName}</span>
+                      <span className="block font-extrabold text-sm text-slate-900 dark:text-white leading-tight transition-all duration-300">{d.foodName}</span>
                       <span className="block text-[11px] text-slate-500 font-semibold mt-1">Quantity: {d.quantity} • Expiry: {new Date(d.expiryTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
                     </div>
                   </div>
@@ -518,12 +518,12 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
               ))}
             </div>
           ) : (
-            <div className="py-12 text-center border border-dashed border-slate-200 rounded-2xl flex flex-col items-center justify-center gap-3">
+            <div className="py-12 text-center border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl flex flex-col items-center justify-center gap-3 transition-all duration-300">
               <FolderHeart className="w-8 h-8 text-slate-300" />
               <span className="text-xs font-bold text-slate-400">Post surplus food to list here</span>
               <button 
                 onClick={() => setActiveTab('donate')}
-                className="bg-secondary-500 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl hover:bg-secondary-600 transition-colors mt-1 shadow-md shadow-secondary-500/10 flex items-center gap-1"
+                className="bg-primary-500 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl hover:bg-primary-600 transition-colors mt-1 shadow-md shadow-primary-500/10 flex items-center gap-1"
               >
                 <PlusCircle className="w-3.5 h-3.5" /> Start Listing
               </button>

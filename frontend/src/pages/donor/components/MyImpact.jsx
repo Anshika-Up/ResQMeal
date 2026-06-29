@@ -41,14 +41,14 @@ const StatCard = ({ icon: Icon, label, value, unit = '', sub, gradient, iconBg, 
 
   return (
     <div
-      className={`relative rounded-3xl p-6 overflow-hidden border border-white/20 shadow-xl transition-all duration-700 ${
+      className={`relative rounded-3xl p-6 overflow-hidden border border-white/20 shadow-sm transition-all duration-700 ${
         visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       }`}
       style={{ background: gradient }}
     >
       {/* Decorative blob */}
-      <div className="absolute -top-8 -right-8 w-32 h-32 rounded-full opacity-10 bg-white" />
-      <div className="absolute -bottom-6 -left-6 w-24 h-24 rounded-full opacity-10 bg-white" />
+      <div className="absolute -top-8 -right-8 w-32 h-32 rounded-full opacity-10 bg-white dark:bg-slate-900 transition-all duration-300" />
+      <div className="absolute -bottom-6 -left-6 w-24 h-24 rounded-full opacity-10 bg-white dark:bg-slate-900 transition-all duration-300" />
 
       <div className={`w-12 h-12 rounded-2xl ${iconBg} flex items-center justify-center mb-4 shadow-md`}>
         <Icon className="w-6 h-6 text-white" />
@@ -92,7 +92,7 @@ const ACHIEVEMENTS = [
     threshold: (s) => s.mealsShared >= 100,
     tier: 'silver',
     color: 'from-slate-500 to-slate-400',
-    light: 'bg-slate-50 border-slate-200'
+    light: 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'
   },
   {
     id: 'five_donations',
@@ -102,7 +102,7 @@ const ACHIEVEMENTS = [
     threshold: (s) => s.totalDonations >= 5,
     tier: 'silver',
     color: 'from-slate-500 to-slate-400',
-    light: 'bg-slate-50 border-slate-200'
+    light: 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'
   },
   {
     id: 'two_ngos',
@@ -112,7 +112,7 @@ const ACHIEVEMENTS = [
     threshold: (s) => s.ngosHelped >= 2,
     tier: 'silver',
     color: 'from-slate-500 to-slate-400',
-    light: 'bg-slate-50 border-slate-200'
+    light: 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'
   },
   {
     id: 'fifty_kg',
@@ -169,7 +169,7 @@ const ACHIEVEMENTS = [
 /* ─────────────── milestone timeline item ─────────────── */
 const Milestone = ({ icon, label, value, done }) => (
   <div className={`flex items-center gap-3 p-3 rounded-2xl border transition-all ${
-    done ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-100 opacity-60'
+    done ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800 opacity-60'
   }`}>
     <span className="text-xl shrink-0">{icon}</span>
     <div className="flex-1 min-w-0">
@@ -258,7 +258,7 @@ const MyImpact = ({ donations, user }) => {
       {/* ─── Header ─── */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-black text-slate-900 tracking-tight">My Impact</h2>
+          <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight transition-all duration-300">My Impact</h2>
           <p className="text-slate-400 text-sm font-semibold mt-1">
             Your real-world food rescue footprint, all in one place
           </p>
@@ -333,10 +333,10 @@ const MyImpact = ({ donations, user }) => {
       <div className="grid lg:grid-cols-12 gap-6">
 
         {/* ── Donation trend chart (8 cols) ── */}
-        <div className="lg:col-span-8 bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/30">
+        <div className="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm transition-all duration-300">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="font-black text-slate-900 text-base tracking-tight">Donation Activity</h3>
+              <h3 className="font-black text-slate-900 dark:text-white text-base tracking-tight transition-all duration-300">Donation Activity</h3>
               <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mt-0.5">Last 6 months</p>
             </div>
             <TrendingUp className="w-5 h-5 text-emerald-500" />
@@ -369,7 +369,7 @@ const MyImpact = ({ donations, user }) => {
           </div>
 
           {/* Mini stats row */}
-          <div className="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-slate-100">
+          <div className="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 transition-all duration-300">
             {[
               { label: 'Completed', value: stats.completedDonations, color: 'text-emerald-600', bg: 'bg-emerald-50' },
               { label: 'Active',    value: stats.activeDonations,    color: 'text-blue-600',    bg: 'bg-blue-50' },
@@ -384,9 +384,9 @@ const MyImpact = ({ donations, user }) => {
         </div>
 
         {/* ── Progress milestones (4 cols) ── */}
-        <div className="lg:col-span-4 bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/30 flex flex-col gap-4">
+        <div className="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col gap-4 transition-all duration-300">
           <div>
-            <h3 className="font-black text-slate-900 text-base tracking-tight">Progress Milestones</h3>
+            <h3 className="font-black text-slate-900 dark:text-white text-base tracking-tight transition-all duration-300">Progress Milestones</h3>
             <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mt-0.5">Next goals to unlock</p>
           </div>
           <div className="flex flex-col gap-2 flex-1">
@@ -407,10 +407,10 @@ const MyImpact = ({ donations, user }) => {
       </div>
 
       {/* ─── Achievements ─── */}
-      <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/30">
+      <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm transition-all duration-300">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h3 className="font-black text-slate-900 text-base tracking-tight">Achievements</h3>
+            <h3 className="font-black text-slate-900 dark:text-white text-base tracking-tight transition-all duration-300">Achievements</h3>
             <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mt-0.5">
               {earned.length} of {ACHIEVEMENTS.length} unlocked
             </p>
@@ -447,7 +447,7 @@ const MyImpact = ({ donations, user }) => {
                 >
                   <span className="text-3xl">{a.icon}</span>
                   <div>
-                    <p className="text-xs font-black text-slate-800 leading-tight">{a.title}</p>
+                    <p className="text-xs font-black text-slate-800 dark:text-slate-200 leading-tight transition-all duration-300">{a.title}</p>
                     <p className="text-[9px] text-slate-500 font-semibold mt-0.5 leading-snug">{a.desc}</p>
                   </div>
                   <span className={`text-[9px] font-black px-2 py-0.5 rounded-full text-white bg-gradient-to-r ${a.color}`}>
@@ -467,7 +467,7 @@ const MyImpact = ({ donations, user }) => {
               {locked.map(a => (
                 <div
                   key={a.id}
-                  className="flex flex-col items-center gap-2 p-4 rounded-2xl border border-slate-100 bg-slate-50/50 text-center opacity-50 grayscale"
+                  className="flex flex-col items-center gap-2 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 text-center opacity-50 grayscale transition-all duration-300"
                 >
                   <span className="text-3xl">{a.icon}</span>
                   <div>
@@ -484,9 +484,9 @@ const MyImpact = ({ donations, user }) => {
         )}
 
         {earned.length === 0 && (
-          <div className="py-10 text-center border border-dashed border-slate-200 rounded-2xl">
+          <div className="py-10 text-center border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl transition-all duration-300">
             <p className="text-3xl mb-3">🎯</p>
-            <p className="font-bold text-slate-600 text-sm">Start your rescue journey!</p>
+            <p className="font-bold text-slate-600 dark:text-slate-400 text-sm transition-all duration-300">Start your rescue journey!</p>
             <p className="text-slate-400 text-xs font-semibold mt-1">Post your first donation to unlock achievements.</p>
           </div>
         )}

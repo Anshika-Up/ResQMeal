@@ -337,17 +337,17 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
     return (
       <div className="flex flex-col gap-6 animate-fade-in">
         <div>
-          <h2 className="text-3xl font-black text-slate-900 tracking-tight">Track Delivery</h2>
+          <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight transition-all duration-300">Track Delivery</h2>
           <p className="text-slate-400 text-sm font-semibold mt-1">Live GPS tracking of your food rescue mission</p>
         </div>
 
         {/* Donation selector */}
-        <div className="bg-white border border-slate-100 rounded-3xl p-8 shadow-xl shadow-slate-200/30 flex flex-col items-center gap-6 text-center">
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-8 shadow-sm flex flex-col items-center gap-6 text-center transition-all duration-300">
           <div className="w-20 h-20 rounded-3xl bg-emerald-50 border border-emerald-100 flex items-center justify-center">
             <Navigation className="w-10 h-10 text-emerald-400" />
           </div>
           <div>
-            <h3 className="font-black text-xl text-slate-800">No Active Delivery Selected</h3>
+            <h3 className="font-black text-xl text-slate-800 dark:text-slate-200 transition-all duration-300">No Active Delivery Selected</h3>
             <p className="text-slate-400 text-sm mt-1 font-medium">Choose a donation that's currently in-transit to see the live map.</p>
           </div>
 
@@ -359,10 +359,10 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
                   <button
                     key={d._id}
                     onClick={() => { setSelectedDonation(d); }}
-                    className="flex items-center justify-between gap-4 bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 rounded-2xl px-5 py-4 transition-all group"
+                    className="flex items-center justify-between gap-4 bg-slate-50 dark:bg-slate-800/50 hover:bg-emerald-50 border border-slate-200 dark:border-slate-700 hover:border-emerald-200 rounded-2xl px-5 py-4 transition-all group"
                   >
                     <div className="text-left">
-                      <p className="font-bold text-slate-800 text-sm">{d.foodName}</p>
+                      <p className="font-bold text-slate-800 dark:text-slate-200 text-sm transition-all duration-300">{d.foodName}</p>
                       <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mt-0.5">
                         {STATUS_META[d.status]?.label}
                       </p>
@@ -391,7 +391,7 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
       {/* ─── Header ─── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-black text-slate-900 tracking-tight">Track Delivery</h2>
+          <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight transition-all duration-300">Track Delivery</h2>
           <p className="text-slate-400 text-sm font-semibold mt-1">
             {active.foodName} • {active.quantity}
           </p>
@@ -403,8 +403,8 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
               : isTrackable
               ? 'bg-amber-50 text-amber-700 border-amber-200'
-              : 'bg-slate-100 text-slate-500 border-slate-200'
-          }`}>
+              : 'bg-slate-100 text-slate-500 border-slate-200 dark:border-slate-700'
+          } transition-all duration-300`}>
             {socketOnline ? <Wifi className="w-3 h-3" /> : isTrackable ? <Activity className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
             {socketOnline ? 'Live GPS' : isTrackable ? 'Simulated' : 'Not Tracking'}
           </span>
@@ -412,7 +412,7 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
           {/* Change donation */}
           <button
             onClick={() => setSelectedDonation(null)}
-            className="flex items-center gap-1.5 border border-slate-200 text-slate-600 font-bold text-xs px-3 py-1.5 rounded-xl hover:bg-slate-50 transition-all"
+            className="flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 font-bold text-xs px-3 py-1.5 rounded-xl hover:bg-slate-50 dark:bg-slate-800/50 transition-all"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Change
           </button>
@@ -439,7 +439,7 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
 
         {/* ═══ MAP (8 cols) ═══ */}
         <div className="lg:col-span-8 flex flex-col gap-4">
-          <div className="relative rounded-3xl overflow-hidden border border-slate-200 shadow-2xl shadow-slate-300/40" style={{ height: '460px' }}>
+          <div className="relative rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-md transition-all duration-300" style={{ height: '460px' }}>
             {/* Map container */}
             <div ref={mapRef} style={{ height: '100%', width: '100%', zIndex: 1 }} />
 
@@ -448,7 +448,7 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
               <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center z-[999]">
                 <div className="flex flex-col items-center gap-3">
                   <div className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-                  <span className="text-sm font-bold text-slate-600">Fetching route…</span>
+                  <span className="text-sm font-bold text-slate-600 dark:text-slate-400 transition-all duration-300">Fetching route…</span>
                 </div>
               </div>
             )}
@@ -478,9 +478,9 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
 
           {/* Progress bar */}
           {isTrackable && (
-            <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-md">
+            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-4 shadow-md transition-all duration-300">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-black text-slate-600 uppercase tracking-wider">Delivery Progress</span>
+                <span className="text-xs font-black text-slate-600 dark:text-slate-400 uppercase tracking-wider transition-all duration-300">Delivery Progress</span>
                 <span className="text-sm font-black text-emerald-600">{progressPct}%</span>
               </div>
               <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
@@ -501,7 +501,7 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
         <div className="lg:col-span-4 flex flex-col gap-4">
 
           {/* Volunteer card */}
-          <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-md">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 shadow-md transition-all duration-300">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Volunteer</p>
             {active.assignedVolunteer ? (
               <div className="flex items-center gap-3">
@@ -509,7 +509,7 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
                   {active.assignedVolunteer.name?.charAt(0) ?? 'V'}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-black text-slate-900 text-base truncate">{active.assignedVolunteer.name}</p>
+                  <p className="font-black text-slate-900 dark:text-white text-base truncate transition-all duration-300">{active.assignedVolunteer.name}</p>
                   <div className="flex items-center gap-1.5 mt-1">
                     <Phone className="w-3 h-3 text-slate-400" />
                     <span className="text-xs text-slate-500 font-semibold">{active.assignedVolunteer.phoneNumber ?? '—'}</span>
@@ -537,7 +537,7 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
               <p className="text-xs font-semibold opacity-70 mt-1">{distance ?? '—'} km remaining • {speed} km/h</p>
               <div className="mt-3 h-1 bg-white/20 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-white rounded-full transition-all duration-1000"
+                  className="h-full bg-white dark:bg-slate-900 rounded-full transition-all duration-1000"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
@@ -546,14 +546,14 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
 
           {/* NGO card */}
           {active.assignedNGO && (
-            <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-md">
+            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 shadow-md transition-all duration-300">
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">NGO Partner</p>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
                   <Building2 className="w-5 h-5 text-blue-500" />
                 </div>
                 <div>
-                  <p className="font-black text-slate-800 text-sm">{active.assignedNGO.name}</p>
+                  <p className="font-black text-slate-800 dark:text-slate-200 text-sm transition-all duration-300">{active.assignedNGO.name}</p>
                   <p className="text-[10px] text-slate-400 font-semibold">{active.assignedNGO.phoneNumber ?? 'Verified NGO'}</p>
                 </div>
               </div>
@@ -561,7 +561,7 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
           )}
 
           {/* Donation info */}
-          <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-md">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 shadow-md transition-all duration-300">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Donation Details</p>
             <div className="flex flex-col gap-2.5">
               {[
@@ -576,7 +576,7 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
                     </div>
                     <div>
                       <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">{label}</p>
-                      <p className="text-xs font-bold text-slate-700 leading-snug">{value}</p>
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-300 leading-snug transition-all duration-300">{value}</p>
                     </div>
                   </div>
                 ) : null
@@ -585,7 +585,7 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
           </div>
 
           {/* Milestone timeline */}
-          <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-md">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 shadow-md transition-all duration-300">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Milestone Timeline</p>
             <div className="flex flex-col gap-0">
               {PHASES.map((phase, idx) => {
@@ -596,8 +596,8 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
                     <div className="flex flex-col items-center">
                       <div className={`w-7 h-7 rounded-full flex items-center justify-center text-sm border-2 transition-all ${
                         done    ? 'bg-emerald-500 border-emerald-500 text-white'
-                        : current ? 'bg-white border-primary-500 text-primary-600 animate-pulse'
-                        : 'bg-white border-slate-200 text-slate-300'
+                        : current ? 'bg-white dark:bg-slate-900 border-primary-500 text-primary-600 animate-pulse'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-300'
                       }`}>
                         {done ? <CheckCircle2 className="w-4 h-4" /> : <span>{phase.icon}</span>}
                       </div>
@@ -620,7 +620,7 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
           </div>
 
           {/* Map legend */}
-          <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
+          <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 rounded-2xl p-4 transition-all duration-300">
             <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-3">Map Legend</p>
             <div className="flex flex-col gap-2">
               {[
@@ -632,7 +632,7 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
               ].map(({ color, emoji, label }) => (
                 <div key={label} className="flex items-center gap-2">
                   <span className="text-sm">{emoji}</span>
-                  <span className="text-[10px] font-semibold text-slate-600">{label}</span>
+                  <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400 transition-all duration-300">{label}</span>
                 </div>
               ))}
             </div>

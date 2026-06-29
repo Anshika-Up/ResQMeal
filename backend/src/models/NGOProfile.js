@@ -18,9 +18,15 @@ const ngoProfileSchema = new mongoose.Schema(
       required: [true, 'Please provide NGO government registration/tax ID number'],
       unique: true
     },
-    isVerified: {
-      type: Boolean,
-      default: false
+    registrationDocuments: [
+      {
+        type: String // URLs to Cloudinary for uploaded documents
+      }
+    ],
+    status: {
+      type: String,
+      enum: ['PENDING', 'VERIFIED', 'REJECTED'],
+      default: 'PENDING'
     },
     serviceRadiusKm: {
       type: Number,

@@ -44,6 +44,7 @@ app.use('/api/donations', require('./routes/donationRoutes'));
 app.use('/api/ngos', require('./routes/ngoRoutes'));
 app.use('/api/volunteers', require('./routes/volunteerRoutes'));
 app.use('/api/beneficiaries', require('./routes/beneficiaryRoutes'));
+app.use('/api/admin', require('./routes/adminRoutes'));
 
 // Socket connections setup
 const { handleSocketConnection } = require('./sockets/socketHandler');

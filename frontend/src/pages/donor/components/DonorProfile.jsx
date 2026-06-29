@@ -26,8 +26,8 @@ const Field = ({ icon: Icon, label, id, type = 'text', value, onChange, readOnly
           readOnly={readOnly}
           className={`w-full pl-10 pr-4 py-3 rounded-2xl text-sm font-semibold outline-none border transition-all ${
             readOnly
-              ? 'bg-slate-50 border-slate-100 text-slate-400 cursor-not-allowed select-none'
-              : 'bg-white border-slate-200 text-slate-800 placeholder-slate-300 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500'
+              ? 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800 text-slate-400 cursor-not-allowed select-none'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 placeholder-slate-300 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500'
           }`}
         />
       )}
@@ -164,7 +164,7 @@ const DonorProfile = ({ user, donations, setUser }) => {
       {/* ─── Header ─── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-black text-slate-900 tracking-tight">My Profile</h2>
+          <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight transition-all duration-300">My Profile</h2>
           <p className="text-slate-400 text-sm font-semibold mt-1">Manage your personal information and account settings</p>
         </div>
         {!editing ? (
@@ -177,7 +177,7 @@ const DonorProfile = ({ user, donations, setUser }) => {
         ) : (
           <button
             onClick={() => { setEditing(false); setSaveError(''); setPhotoFile(null); setPreview(user?.profileImage || null); }}
-            className="flex items-center gap-2 border border-slate-200 text-slate-600 font-bold text-sm px-5 py-3 rounded-2xl hover:bg-slate-50 transition-all"
+            className="flex items-center gap-2 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 font-bold text-sm px-5 py-3 rounded-2xl hover:bg-slate-50 dark:bg-slate-800/50 transition-all"
           >
             <X className="w-4 h-4" /> Cancel
           </button>
@@ -202,17 +202,17 @@ const DonorProfile = ({ user, donations, setUser }) => {
         <div className="lg:col-span-4 flex flex-col gap-5">
 
           {/* Avatar card */}
-          <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/30 flex flex-col items-center text-center gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col items-center text-center gap-4 transition-all duration-300">
             <div className="relative group">
               {preview ? (
                 <img
                   src={preview}
                   alt="Profile"
-                  className="w-28 h-28 rounded-3xl object-cover shadow-xl border-4 border-white"
+                  className="w-28 h-28 rounded-3xl object-cover shadow-sm border-4 border-white"
                   onError={() => setPreview(null)}
                 />
               ) : (
-                <div className="w-28 h-28 rounded-3xl bg-gradient-to-br from-primary-500 to-orange-500 flex items-center justify-center text-white font-black text-4xl shadow-xl border-4 border-white">
+                <div className="w-28 h-28 rounded-3xl bg-gradient-to-br from-primary-500 to-orange-500 flex items-center justify-center text-white font-black text-4xl shadow-sm border-4 border-white">
                   {initials}
                 </div>
               )}
@@ -230,7 +230,7 @@ const DonorProfile = ({ user, donations, setUser }) => {
             </div>
 
             <div>
-              <h3 className="font-black text-slate-900 text-lg">{user?.name}</h3>
+              <h3 className="font-black text-slate-900 dark:text-white text-lg transition-all duration-300">{user?.name}</h3>
               <span className="inline-block mt-1.5 text-[10px] bg-primary-50 border border-primary-100 text-primary-700 px-3 py-0.5 rounded-full font-black uppercase tracking-wider">
                 Donor
               </span>
@@ -253,7 +253,7 @@ const DonorProfile = ({ user, donations, setUser }) => {
           </div>
 
           {/* Read-only stats */}
-          <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/30 flex flex-col gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col gap-4 transition-all duration-300">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Account Stats</p>
 
             {[
@@ -268,7 +268,7 @@ const DonorProfile = ({ user, donations, setUser }) => {
                 </div>
                 <div>
                   <p className="text-[9px] font-black text-slate-400 uppercase tracking-wider">{label}</p>
-                  <p className={`text-sm font-bold ${green ? 'text-emerald-600' : 'text-slate-800'}`}>{value}</p>
+                  <p className={`text-sm font-bold ${green ? 'text-emerald-600' : 'text-slate-800 dark:text-slate-200'} transition-all duration-300`}>{value}</p>
                 </div>
               </div>
             ))}
@@ -279,8 +279,8 @@ const DonorProfile = ({ user, donations, setUser }) => {
         <div className="lg:col-span-8 flex flex-col gap-5">
 
           {/* Profile form */}
-          <form onSubmit={handleSave} className="bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/30 flex flex-col gap-5">
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-4">
+          <form onSubmit={handleSave} className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col gap-5 transition-all duration-300">
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-800 pb-4 transition-all duration-300">
               Personal Information
             </p>
 
@@ -348,7 +348,7 @@ const DonorProfile = ({ user, donations, setUser }) => {
                 <button
                   type="button"
                   onClick={() => { setEditing(false); setSaveError(''); }}
-                  className="border border-slate-200 text-slate-600 font-bold text-sm px-5 py-3.5 rounded-2xl hover:bg-slate-50 transition-all"
+                  className="border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 font-bold text-sm px-5 py-3.5 rounded-2xl hover:bg-slate-50 dark:bg-slate-800/50 transition-all"
                 >
                   Cancel
                 </button>
@@ -357,14 +357,14 @@ const DonorProfile = ({ user, donations, setUser }) => {
           </form>
 
           {/* Change Password */}
-          <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-xl shadow-slate-200/30 flex flex-col gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col gap-4 transition-all duration-300">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center">
                   <Lock className="w-4 h-4 text-slate-500" />
                 </div>
                 <div>
-                  <p className="font-black text-slate-800 text-sm">Password & Security</p>
+                  <p className="font-black text-slate-800 dark:text-slate-200 text-sm transition-all duration-300">Password & Security</p>
                   <p className="text-[10px] text-slate-400 font-semibold">Change your account password</p>
                 </div>
               </div>
@@ -372,7 +372,7 @@ const DonorProfile = ({ user, donations, setUser }) => {
                 onClick={() => { setShowPwSection(s => !s); setPwError(''); setPwSuccess(''); }}
                 className={`text-xs font-bold px-4 py-2 rounded-xl border transition-all ${
                   showPwSection
-                    ? 'bg-slate-100 border-slate-200 text-slate-600'
+                    ? 'bg-slate-100 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                     : 'bg-primary-50 border-primary-200 text-primary-700 hover:bg-primary-100'
                 }`}
               >
@@ -381,7 +381,7 @@ const DonorProfile = ({ user, donations, setUser }) => {
             </div>
 
             {showPwSection && (
-              <form onSubmit={handlePwChange} className="flex flex-col gap-4 pt-2 border-t border-slate-100">
+              <form onSubmit={handlePwChange} className="flex flex-col gap-4 pt-2 border-t border-slate-100 dark:border-slate-800 transition-all duration-300">
                 {pwError && (
                   <div className="flex items-center gap-2 text-red-600 bg-red-50 border border-red-100 px-4 py-3 rounded-xl text-xs font-bold">
                     <AlertTriangle className="w-4 h-4 shrink-0" /> {pwError}
@@ -409,12 +409,12 @@ const DonorProfile = ({ user, donations, setUser }) => {
                         value={pw[key]}
                         onChange={e => setPw(p => ({ ...p, [key]: e.target.value }))}
                         placeholder={placeholder}
-                        className="w-full pl-10 pr-10 py-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-slate-800 placeholder-slate-300 outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+                        className="w-full pl-10 pr-10 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-semibold text-slate-800 dark:text-slate-200 placeholder-slate-300 outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPws(s => ({ ...s, [key]: !s[key] }))}
-                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600"
+                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:text-slate-400 transition-all duration-300"
                       >
                         {showPws[key] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>

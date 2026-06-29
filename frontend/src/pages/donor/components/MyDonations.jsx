@@ -96,7 +96,7 @@ const STATUS_CONFIG = {
   COMPLETED: {
     label: 'Completed',
     dot: 'bg-slate-400',
-    badge: 'bg-slate-100 text-slate-600 border-slate-200',
+    badge: 'bg-slate-100 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700',
     icon: CheckCircle2,
     group: 'completed'
   },
@@ -129,7 +129,7 @@ const getStatusConf = (status) =>
   STATUS_CONFIG[status] || {
     label: status?.replace(/_/g, ' ') || 'Unknown',
     dot: 'bg-slate-300',
-    badge: 'bg-slate-50 text-slate-500 border-slate-200',
+    badge: 'bg-slate-50 dark:bg-slate-800/50 text-slate-500 border-slate-200 dark:border-slate-700',
     icon: Package,
     group: 'active'
   };
@@ -215,13 +215,13 @@ const DonationDetailModal = ({ donation: d, onClose, onTrack, onCancel }) => {
 
   const DetailRow = ({ icon: Icon, label, value, urgent }) => (
     value ? (
-      <div className="flex items-start gap-3 py-3 border-b border-slate-100 last:border-0">
+      <div className="flex items-start gap-3 py-3 border-b border-slate-100 dark:border-slate-800 last:border-0 transition-all duration-300">
         <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center shrink-0 mt-0.5">
           <Icon className="w-3.5 h-3.5 text-slate-500" />
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">{label}</p>
-          <p className={`text-sm font-bold break-words ${urgent ? 'text-red-500' : 'text-slate-800'}`}>{value}</p>
+          <p className={`text-sm font-bold break-words ${urgent ? 'text-red-500' : 'text-slate-800 dark:text-slate-200'} transition-all duration-300`}>{value}</p>
         </div>
       </div>
     ) : null
@@ -238,12 +238,12 @@ const DonationDetailModal = ({ donation: d, onClose, onTrack, onCancel }) => {
 
       {/* Panel */}
       <div
-        className="relative z-10 w-full sm:max-w-2xl bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden"
+        className="relative z-10 w-full sm:max-w-2xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-md flex flex-col max-h-[92vh] sm:max-h-[88vh] overflow-hidden transition-all duration-300"
         onClick={e => e.stopPropagation()}
         style={{ animation: 'slideUp 0.28s cubic-bezier(0.34,1.4,0.64,1)' }}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-5 border-b border-slate-100 shrink-0">
+        <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-5 border-b border-slate-100 dark:border-slate-800 shrink-0 transition-all duration-300">
           <div className="flex-1 min-w-0">
             {/* Veg / Non-Veg */}
             {d.isVeg !== undefined && d.isVeg !== null && (
@@ -256,14 +256,14 @@ const DonationDetailModal = ({ donation: d, onClose, onTrack, onCancel }) => {
                 {d.isVeg ? 'Vegetarian' : 'Non-Vegetarian'}
               </span>
             )}
-            <h2 className="font-black text-slate-900 text-xl leading-tight truncate">{d.foodName}</h2>
+            <h2 className="font-black text-slate-900 dark:text-white text-xl leading-tight truncate transition-all duration-300">{d.foodName}</h2>
             {d.category && (
               <p className="text-xs text-slate-400 font-bold uppercase tracking-wider mt-0.5">{d.category}</p>
             )}
           </div>
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-2xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-700 transition-all shrink-0"
+            className="w-9 h-9 rounded-2xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-700 dark:text-slate-300 transition-all shrink-0"
           >
             <X className="w-4.5 h-4.5" />
           </button>
@@ -285,7 +285,7 @@ const DonationDetailModal = ({ donation: d, onClose, onTrack, onCancel }) => {
 
           {/* Progress timeline (only for non-cancelled/expired) */}
           {!['CANCELLED', 'EXPIRED'].includes(d.status) && (
-            <div className="bg-slate-50 rounded-2xl p-4">
+            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-4 transition-all duration-300">
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Rescue Progress</p>
               <div className="flex items-center gap-0">
                 {STATUS_TIMELINE.map((s, idx) => {
@@ -298,8 +298,8 @@ const DonationDetailModal = ({ donation: d, onClose, onTrack, onCancel }) => {
                       <div className="flex flex-col items-center gap-1">
                         <div className={`w-3.5 h-3.5 rounded-full border-2 transition-all ${
                           done   ? 'bg-primary-500 border-primary-500'
-                          : active ? 'bg-white border-primary-500 ring-2 ring-primary-300'
-                          : 'bg-white border-slate-300'
+                          : active ? 'bg-white dark:bg-slate-900 border-primary-500 ring-2 ring-primary-300'
+                          : 'bg-white dark:bg-slate-900 border-slate-300'
                         }`} />
                         {active && (
                           <span className="text-[8px] font-black text-primary-600 uppercase tracking-wider whitespace-nowrap max-w-[40px] text-center leading-tight">
@@ -322,7 +322,7 @@ const DonationDetailModal = ({ donation: d, onClose, onTrack, onCancel }) => {
           {/* Food Details */}
           <div>
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Food Details</p>
-            <div className="bg-white border border-slate-100 rounded-2xl px-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl px-4 transition-all duration-300">
               <DetailRow icon={Hash}         label="Quantity"     value={d.quantity} />
               <DetailRow icon={FileText}     label="Description"  value={d.description} />
             </div>
@@ -331,7 +331,7 @@ const DonationDetailModal = ({ donation: d, onClose, onTrack, onCancel }) => {
           {/* Pickup Details */}
           <div>
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Pickup Details</p>
-            <div className="bg-white border border-slate-100 rounded-2xl px-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl px-4 transition-all duration-300">
               <DetailRow icon={MapPin}       label="Address"       value={d.address} />
               <DetailRow
                 icon={CalendarClock}
@@ -358,7 +358,7 @@ const DonationDetailModal = ({ donation: d, onClose, onTrack, onCancel }) => {
           {(d.assignedNGO || d.assignedVolunteer) && (
             <div>
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Assigned Partners</p>
-              <div className="bg-white border border-slate-100 rounded-2xl px-4">
+              <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl px-4 transition-all duration-300">
                 {d.assignedNGO && (
                   <DetailRow icon={Building2}  label="NGO Partner"      value={d.assignedNGO.name} />
                 )}
@@ -376,7 +376,7 @@ const DonationDetailModal = ({ donation: d, onClose, onTrack, onCancel }) => {
           {(d.altPhone || d.specialInstructions) && (
             <div>
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Contact & Instructions</p>
-              <div className="bg-white border border-slate-100 rounded-2xl px-4">
+              <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl px-4 transition-all duration-300">
                 <DetailRow icon={Phone} label="Alternate Phone"     value={d.altPhone} />
                 <DetailRow icon={Info}  label="Special Instructions" value={d.specialInstructions} />
               </div>
@@ -386,7 +386,7 @@ const DonationDetailModal = ({ donation: d, onClose, onTrack, onCancel }) => {
           {/* Meta */}
           <div>
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Record Info</p>
-            <div className="bg-white border border-slate-100 rounded-2xl px-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl px-4 transition-all duration-300">
               <DetailRow
                 icon={CalendarDays}
                 label="Posted On"
@@ -414,7 +414,7 @@ const DonationDetailModal = ({ donation: d, onClose, onTrack, onCancel }) => {
                     return (
                       <div
                         key={idx}
-                        className="aspect-square rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 relative"
+                        className="aspect-square rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 relative transition-all duration-300"
                       >
                         <img
                           src={src}
@@ -443,7 +443,7 @@ const DonationDetailModal = ({ donation: d, onClose, onTrack, onCancel }) => {
           )}
         </div>
 
-        <div className="shrink-0 px-6 py-5 border-t border-slate-100 flex items-center gap-3">
+        <div className="shrink-0 px-6 py-5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-3 transition-all duration-300">
           {showConfirmCancel ? (
             <div className="flex-1 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200">
               <span className="text-xs font-bold text-slate-500">Are you sure?</span>
@@ -463,7 +463,7 @@ const DonationDetailModal = ({ donation: d, onClose, onTrack, onCancel }) => {
                 <button
                   onClick={() => setShowConfirmCancel(false)}
                   disabled={cancelling}
-                  className="border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold py-2.5 px-4 rounded-xl text-xs transition-all active:scale-95"
+                  className="border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:bg-slate-800/50 font-bold py-2.5 px-4 rounded-xl text-xs transition-all active:scale-95"
                 >
                   No, Keep
                 </button>
@@ -491,7 +491,7 @@ const DonationDetailModal = ({ donation: d, onClose, onTrack, onCancel }) => {
               )}
               <button
                 onClick={onClose}
-                className={`flex items-center justify-center gap-2 border border-slate-200 text-slate-600 font-bold py-3.5 rounded-2xl hover:bg-slate-50 transition-all ${
+                className={`flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 font-bold py-3.5 rounded-2xl hover:bg-slate-50 dark:bg-slate-800/50 transition-all ${
                   (isLive || canCancel) ? 'px-5' : 'flex-1'
                 }`}
               >
@@ -521,7 +521,7 @@ const DonationCard = ({ d, onTrack, onViewDetail }) => {
   const isLive  = ['IN_TRANSIT', 'VOLUNTEER_ASSIGNED', 'PICKED_UP', 'LIVE_TRACKING_STARTED'].includes(d.status);
 
   return (
-    <div className="group relative bg-white border border-slate-100 rounded-3xl p-5 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 hover:-translate-y-0.5 transition-all duration-300 flex flex-col gap-4 overflow-hidden">
+    <div className="group relative bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-5 shadow-sm hover:shadow-sm hover:shadow-slate-200/50 hover:-translate-y-0.5 transition-all duration-300 flex flex-col gap-4 overflow-hidden">
 
       {/* Subtle gradient accent on top */}
       <div className={`absolute top-0 left-0 right-0 h-0.5 rounded-t-3xl transition-opacity duration-300 ${
@@ -560,7 +560,7 @@ const DonationCard = ({ d, onTrack, onViewDetail }) => {
 
       {/* Food name + quantity */}
       <div>
-        <h4 className="font-black text-slate-900 text-base leading-snug group-hover:text-primary-600 transition-colors">
+        <h4 className="font-black text-slate-900 dark:text-white text-base leading-snug group-hover:text-primary-600 transition-colors">
           {d.foodName}
         </h4>
         {d.category && (
@@ -570,7 +570,7 @@ const DonationCard = ({ d, onTrack, onViewDetail }) => {
           <div className="w-5 h-5 rounded-lg bg-primary-50 flex items-center justify-center shrink-0">
             <Package className="w-3 h-3 text-primary-500" />
           </div>
-          <span className="text-sm font-bold text-slate-700">{d.quantity || '—'}</span>
+          <span className="text-sm font-bold text-slate-700 dark:text-slate-300 transition-all duration-300">{d.quantity || '—'}</span>
         </div>
       </div>
 
@@ -608,7 +608,7 @@ const DonationCard = ({ d, onTrack, onViewDetail }) => {
       </div>
 
       {/* Bottom action row */}
-      <div className="border-t border-slate-100 pt-3 flex items-center justify-between gap-2">
+      <div className="border-t border-slate-100 dark:border-slate-800 pt-3 flex items-center justify-between gap-2 transition-all duration-300">
         {isLive ? (
           <button
             onClick={() => onTrack(d)}
@@ -639,7 +639,7 @@ const DonationCard = ({ d, onTrack, onViewDetail }) => {
 
 /* ──────────────────────────── skeleton card ──────────────────────────── */
 const SkeletonCard = () => (
-  <div className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm flex flex-col gap-4 animate-pulse">
+  <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-5 shadow-sm flex flex-col gap-4 animate-pulse transition-all duration-300">
     <div className="flex items-center justify-between">
       <div className="h-5 bg-slate-100 rounded-full w-24" />
       <div className="h-4 bg-slate-100 rounded-full w-16" />
@@ -652,7 +652,7 @@ const SkeletonCard = () => (
       <div className="h-3.5 bg-slate-100 rounded-lg w-2/3" />
       <div className="h-3.5 bg-slate-100 rounded-lg w-1/2" />
     </div>
-    <div className="border-t border-slate-100 pt-3 flex items-center justify-between">
+    <div className="border-t border-slate-100 dark:border-slate-800 pt-3 flex items-center justify-between transition-all duration-300">
       <div className="h-8 bg-slate-100 rounded-xl w-24" />
       <div className="h-8 bg-slate-100 rounded-xl w-16" />
     </div>
@@ -725,7 +725,7 @@ const MyDonations = ({ donations = [], loading = false, setActiveTab, setSelecte
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-black text-slate-900 tracking-tight">My Donations</h2>
+          <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight transition-all duration-300">My Donations</h2>
           <p className="text-slate-400 text-sm font-semibold mt-1">
             Track every food rescue you've contributed to
           </p>
@@ -740,7 +740,7 @@ const MyDonations = ({ donations = [], loading = false, setActiveTab, setSelecte
       </div>
 
       {/* Filters + Search Bar */}
-      <div className="bg-white border border-slate-100 rounded-3xl p-5 shadow-xl shadow-slate-200/30 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center gap-4 transition-all duration-300">
 
         {/* Filter pills */}
         <div className="flex items-center gap-2 flex-wrap">
@@ -755,15 +755,15 @@ const MyDonations = ({ donations = [], loading = false, setActiveTab, setSelecte
                 className={`flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-bold transition-all border ${
                   isActive
                     ? 'bg-primary-500 text-white border-primary-500 shadow-md shadow-primary-500/20'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-primary-50 hover:text-primary-600 hover:border-primary-200'
+                    : 'bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-primary-50 hover:text-primary-600 hover:border-primary-200'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
                 {f.label}
                 {count > 0 && (
                   <span className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-black ${
-                    isActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'
-                  }`}>{count}</span>
+                    isActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600 dark:text-slate-400'
+                  } transition-all duration-300`}>{count}</span>
                 )}
               </button>
             );
@@ -771,17 +771,17 @@ const MyDonations = ({ donations = [], loading = false, setActiveTab, setSelecte
         </div>
 
         {/* Search */}
-        <div className="sm:ml-auto flex items-center gap-2 w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5 focus-within:ring-2 focus-within:ring-primary-500/20 focus-within:border-primary-400 transition-all">
+        <div className="sm:ml-auto flex items-center gap-2 w-full sm:w-auto bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-2.5 focus-within:ring-2 focus-within:ring-primary-500/20 focus-within:border-primary-400 transition-all">
           <Search className="w-4 h-4 text-slate-400 shrink-0" />
           <input
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search by food name, status…"
-            className="bg-transparent text-sm text-slate-700 placeholder-slate-400 outline-none font-semibold w-full min-w-[180px]"
+            className="bg-transparent text-sm text-slate-700 dark:text-slate-300 placeholder-slate-400 outline-none font-semibold w-full min-w-[180px] transition-all duration-300"
           />
           {search && (
-            <button onClick={() => setSearch('')} className="text-slate-400 hover:text-slate-600 transition-colors">
+            <button onClick={() => setSearch('')} className="text-slate-400 hover:text-slate-600 dark:text-slate-400 transition-colors">
               <XCircle className="w-4 h-4" />
             </button>
           )}
@@ -811,12 +811,12 @@ const MyDonations = ({ donations = [], loading = false, setActiveTab, setSelecte
         </>
       ) : (
         /* Empty state */
-        <div className="bg-white border border-slate-100 rounded-3xl p-16 shadow-xl shadow-slate-200/30 flex flex-col items-center justify-center gap-5 text-center">
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-16 shadow-sm flex flex-col items-center justify-center gap-5 text-center transition-all duration-300">
           <div className="w-20 h-20 rounded-3xl bg-slate-100 flex items-center justify-center">
             <FolderHeart className="w-10 h-10 text-slate-300" />
           </div>
           <div>
-            <h4 className="font-black text-slate-700 text-lg">
+            <h4 className="font-black text-slate-700 dark:text-slate-300 text-lg transition-all duration-300">
               {search ? 'No results found' : filter !== 'all' ? `No ${filter} donations` : 'No donations yet'}
             </h4>
             <p className="text-slate-400 text-sm font-semibold mt-1">
@@ -838,7 +838,7 @@ const MyDonations = ({ donations = [], loading = false, setActiveTab, setSelecte
           {(search || filter !== 'all') && (
             <button
               onClick={() => { setSearch(''); setFilter('all'); }}
-              className="flex items-center gap-2 border border-slate-200 text-slate-600 font-bold text-sm px-6 py-3 rounded-2xl hover:bg-slate-50 transition-all"
+              className="flex items-center gap-2 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 font-bold text-sm px-6 py-3 rounded-2xl hover:bg-slate-50 dark:bg-slate-800/50 transition-all"
             >
               <RotateCcw className="w-4 h-4" /> Reset Filters
             </button>
