@@ -21,9 +21,21 @@ const generateToken = (id) => {
  */
 const register = async (req, res, next) => {
   try {
-    const { name, email, password, role, phoneNumber, profileImage, ...additionalInfo } = req.body;
-
-    // Block admin registration
+    const { name, email, password, role, phoneNumber, profileImage } = req.body;
+    let additionalInfo = req.body.additionalInfo;
+    
+    // Parse additionalInfo if it came as a string from FormData
+    if (typeof additionalInfo === 'string') {
+      try {
+        additionalInfo = JSON.parse(additionalInfo);
+      } catch (e) {
+        additionalInfo = {};
+      }
+    }
+    // Fallback if fields were spread in body
+    if (!additionalInfo) {
+      additionalInfo = req.body;
+    }
     if (role === 'admin' || role === 'super_admin') {
       return res.status(403).json({ message: 'Admin registration is not allowed' });
     }
@@ -64,18 +76,41 @@ const register = async (req, res, next) => {
         }
       });
     } else if (role === 'volunteer') {
-      const { assignedNGO, vehicleType } = additionalInfo;
+      const { assignedNGO, vehicleType, address, age, availability, motivation } = additionalInfo;
       if (!assignedNGO) {
         // Rollback user creation
         await User.findByIdAndDelete(user._id);
         return res.status(400).json({ message: 'An assigned NGO reference is required for volunteer registration' });
       }
 
+      let identityProofUrl = null;
+      if (req.file) {
+        try {
+          const result = await new Promise((resolve, reject) => {
+            const stream = cloudinary.uploader.upload_stream(
+              { folder: 'resqmeal/identity_proofs' },
+              (error, result) => error ? reject(error) : resolve(result)
+            );
+            stream.end(req.file.buffer);
+          });
+          identityProofUrl = result.secure_url;
+        } catch (uploadErr) {
+          console.error('[register] ID Proof upload failed:', uploadErr.message);
+          await User.findByIdAndDelete(user._id);
+          return res.status(500).json({ message: 'Failed to upload identity proof' });
+        }
+      }
+
       await VolunteerProfile.create({
         user: user._id,
         assignedNGO,
         vehicleType: vehicleType || 'motorcycle',
-        status: 'PENDING' // Pending NGO Approval
+        status: 'PENDING', // Pending NGO Approval
+        address,
+        age,
+        availability: availability || 'Flexible',
+        motivation,
+        identityProofUrl
       });
     }
 
@@ -106,6 +141,28 @@ const login = async (req, res, next) => {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
+    // Check if user is suspended
+    if (user.accountStatus === 'SUSPENDED') {
+      return res.status(403).json({ message: 'You have been blocked by NGO beacuse of mislead' });
+    }
+
+    // If volunteer, check their registration status
+    if (user.role === 'volunteer') {
+      const VolunteerProfile = require('../models/VolunteerProfile');
+      const volProfile = await VolunteerProfile.findOne({ user: user._id });
+      if (volProfile) {
+        if (volProfile.status === 'SUSPENDED') {
+          return res.status(403).json({ message: 'You have been blocked by NGO beacuse of mislead' });
+        }
+        if (volProfile.status === 'PENDING') {
+          return res.status(403).json({ message: 'Pending NGO Approval' });
+        }
+        if (volProfile.status === 'REJECTED') {
+          return res.status(403).json({ message: 'Application rejected by NGO' });
+        }
+      }
+    }
+
     // Track Login Activity
     const parser = new UAParser(req.headers['user-agent']);
     const browser = parser.getBrowser();
@@ -129,6 +186,20 @@ const login = async (req, res, next) => {
       user.loginActivity = user.loginActivity.slice(0, 10);
     }
     await user.save();
+
+    let extraDetails = {};
+    if (user.role === 'ngo_admin') {
+      const ngoProfile = await NGOProfile.findOne({ user: user._id });
+      if (ngoProfile) {
+        extraDetails.isVerified = ngoProfile.isVerified;
+        extraDetails.status = ngoProfile.status;
+      }
+    } else if (user.role === 'volunteer') {
+      const volProfile = await VolunteerProfile.findOne({ user: user._id });
+      if (volProfile) {
+        extraDetails.status = volProfile.status;
+      }
+    }
 
     res.json({
       _id: user._id,

@@ -1,16 +1,21 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import useAuth from './hooks/useAuth';
 import { Toaster } from 'react-hot-toast';
 
 import Home from './pages/Home';
+import HowItWorks from './pages/public/HowItWorks';
+import ImpactPage from './pages/public/ImpactPage';
+import AboutPage from './pages/public/AboutPage';
+import JoinPage from './pages/public/JoinPage';
 
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import ResetPassword from './pages/auth/ResetPassword';
 import DonorDashboard from './pages/donor/DonorDashboard';
+import NGODashboard from './pages/ngo/NGODashboard';
 import SuperAdminLayout from './pages/admin/SuperAdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import NGOVerification from './pages/admin/NGOVerification';
@@ -20,6 +25,9 @@ import Reports from './pages/admin/Reports';
 import DonationMonitoring from './pages/admin/DonationMonitoring';
 import Analytics from './pages/admin/Analytics';
 import ProfileSettings from './pages/admin/ProfileSettings';
+import VolunteerDashboard from './pages/volunteer/VolunteerDashboard';
+
+
 
 // Dashboard Wrapper & Route Guard
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -44,9 +52,21 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   return children;
 };
 
+// Scroll to top on route change helper
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
+};
+
 function App() {
   return (
     <Router>
+      <ScrollToTop />
       <AuthProvider>
         <SocketProvider>
           <Toaster position="top-right" />
@@ -54,6 +74,10 @@ function App() {
             <Routes>
               {/* Public Routes */}
               <Route path="/" element={<Home />} />
+              <Route path="/how-it-works" element={<HowItWorks />} />
+              <Route path="/impact" element={<ImpactPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/join" element={<JoinPage />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/reset-password/:token" element={<ResetPassword />} />
@@ -73,7 +97,7 @@ function App() {
                 path="/ngo/*"
                 element={
                   <ProtectedRoute allowedRoles={['ngo_admin']}>
-                    <div className="p-8"><h2>NGO Admin Dashboard</h2></div>
+                    <NGODashboard />
                   </ProtectedRoute>
                 }
               />
@@ -83,10 +107,11 @@ function App() {
                 path="/volunteer/*"
                 element={
                   <ProtectedRoute allowedRoles={['volunteer']}>
-                    <div className="p-8"><h2>Volunteer Dashboard</h2></div>
+                    <VolunteerDashboard />
                   </ProtectedRoute>
                 }
-              />
+              >
+              </Route>
 
               {/* Super Admin Routes */}
               <Route

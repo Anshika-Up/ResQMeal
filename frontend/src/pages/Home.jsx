@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import Navbar from '../components/common/Navbar';
 import useAuth from '../hooks/useAuth';
+import axios from 'axios';
 import { 
   Heart, 
   MapPin, 
@@ -13,451 +14,386 @@ import {
   ArrowRight,
   ChevronRight,
   TrendingUp,
-  FileCheck,
-  Smartphone
+  AlertTriangle,
+  Package,
+  Truck,
+  Sparkles
 } from 'lucide-react';
 
 const Home = () => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('donor');
-  const location = useLocation();
+  const [activeRole, setActiveRole] = useState('donor');
+
+  const getDashboardPath = (role) => {
+    switch (role) {
+      case 'donor': return '/donor';
+      case 'ngo_admin': return '/ngo';
+      case 'volunteer': return '/volunteer';
+      case 'super_admin': return '/admin';
+      default: return '/';
+    }
+  };
+
+  const getDashboardLabel = (role) => {
+    switch (role) {
+      case 'donor': return 'Donate Surplus Food';
+      case 'ngo_admin': return 'Claim Available Food';
+      case 'volunteer': return 'View Rescue Missions';
+      case 'super_admin': return 'Manage Platform';
+      default: return 'Go to Dashboard';
+    }
+  };
+  
+  // Real stats state initialized with fallback mock stats
+  const [impactStats, setImpactStats] = useState({
+    mealsRescued: 54200,
+    successfulRescues: 1200,
+    verifiedNGOs: 120,
+    activeVolunteers: 1500,
+    rescueSuccessRate: 98
+  });
 
   useEffect(() => {
-    if (location.hash) {
-      const id = location.hash.replace('#', '');
-      const element = document.getElementById(id);
-      if (element) {
-        setTimeout(() => {
-          element.scrollIntoView({ behavior: 'smooth' });
-        }, 100);
+    const fetchStats = async () => {
+      try {
+        const res = await axios.get('/api/public/impact/stats');
+        if (res.data) {
+          setImpactStats(res.data);
+        }
+      } catch (err) {
+        console.warn('Could not load public impact stats, using default metrics.');
       }
-    }
-  }, [location]);
+    };
+    fetchStats();
+  }, []);
 
-  const stats = [
-    { value: '54,200+', label: 'Meals Rescued', color: 'text-primary-500' },
-    { value: '120+', label: 'Verified NGOs', color: 'text-secondary-500' },
-    { value: '1,500+', label: 'Active Volunteers', color: 'text-blue-500' },
-    { value: '12.4t', label: 'CO2 Saved', color: 'text-emerald-500' }
-  ];
-
-  const workflows = {
+  const ecosystemRoles = {
     donor: {
-      title: 'For Food Donors',
-      subtitle: 'Restaurants, Wedding Halls, Offices, or Households',
-      description: 'Quickly upload details of surplus food, set expiry thresholds, specify pickup instructions, and track NGO pickups in real time.',
-      steps: [
-        'Upload food photos & details (quantity, expiry time).',
-        'System matches & alerts nearest active NGOs.',
-        'View the assigned NGO, volunteer, and live GPS map tracking until handover.'
+      title: 'Food Donors',
+      subtitle: 'Restaurants, Wedding Halls, Offices, & Households',
+      desc: 'Quickly upload details of surplus food, set expiry thresholds, specify pickup instructions, and track NGO pickups in real time.',
+      bullets: [
+        'Prevent fresh food from entering landfills',
+        'Receive live maps of volunteer collection runs',
+        'Obtain verified delivery logs for community tax offsets'
       ],
-      cta: 'Start Donating Surplus Food',
-      badgeColor: 'bg-primary-100 text-primary-800'
+      cta: 'Start Donating Surplus',
+      link: '/register?role=donor'
     },
     ngo: {
-      title: 'For NGOs & Charities',
-      subtitle: 'Verified Non-Governmental Organizations',
-      description: 'Receive real-time notifications for nearby surplus food donations within your service radius. Lock, assign delivery routes, and log beneficiaries.',
-      steps: [
-        'Get notified of available food inside your customizable service area.',
-        'Claim and lock the donation instantly.',
-        'Assign a beneficiary destination and dispatch approved volunteers.'
+      title: 'NGOs & Charities',
+      subtitle: 'Verified Non-Profits & Food Banks',
+      desc: 'Receive real-time notifications for nearby surplus food donations within your service radius. Lock, assign delivery routes, and log beneficiaries.',
+      bullets: [
+        'Customize notification radius dynamically',
+        'Secure logistics assignments with single-tap locks',
+        'Manage local shelter beneficiaries and rosters'
       ],
-      cta: 'Register Your NGO for Verification',
-      badgeColor: 'bg-secondary-100 text-secondary-800'
+      cta: 'Register NGO for Verification',
+      link: '/register?role=ngo_admin'
     },
     volunteer: {
-      title: 'For Passionate Volunteers',
-      subtitle: 'The Core Delivery Backbone',
-      description: 'Coordinate pickups, fetch delivery directions via integrated maps, stream location coordinates to donors/NGOs, and upload delivery photo proofs.',
-      steps: [
-        'Register and join a verified local NGO\'s delivery roster.',
-        'Accept delivery tasks and navigate using in-app location maps.',
-        'Share live location during transit, upload handoff proofs to complete tasks.'
+      title: 'Passionate Volunteers',
+      subtitle: 'The Hands-On Transport Fleet',
+      desc: 'Accept assignments, navigate using integrated direction maps, stream live coordinates, and upload photo confirmations of handovers.',
+      bullets: [
+        'Secure local rescue missions from approved NGOs',
+        'Ensure rapid transport before food expiry triggers',
+        'Upload delivery proof photos to confirm handover'
       ],
-      cta: 'Join as a Rescue Volunteer',
-      badgeColor: 'bg-blue-100 text-blue-800'
+      cta: 'Join Delivery Fleet',
+      link: '/register?role=volunteer'
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Premium Reusable Header */}
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col transition-colors duration-300">
       <Navbar />
 
-      {/* Hero Section */}
-      <section className="relative max-w-7xl mx-auto px-6 pt-12 pb-20 md:py-24 grid md:grid-cols-12 gap-12 items-center">
-        <div className="md:col-span-7 flex flex-col gap-6 text-left">
-          <div className="inline-flex items-center gap-2 bg-primary-50 border border-primary-100 text-primary-700 px-3.5 py-1.5 rounded-full text-xs font-semibold w-fit animate-soft-pulse transition-all duration-300 hover:bg-primary-100/50">
-            <Heart className="w-3.5 h-3.5 fill-primary-500" />
-            Empowering Communities to Combat Hunger
-          </div>
-          
-          <h1 className="text-4xl md:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.1] font-sans">
-            Rescue Surplus Food.<br />
-            <span className="bg-gradient-to-r from-primary-500 to-secondary-500 bg-clip-text text-transparent">
-              Feed Hungry Lives.
-            </span>
-          </h1>
-          
-          <p className="text-lg text-slate-600 max-w-xl leading-relaxed">
-            Connecting local restaurants, wedding halls, and businesses with verified NGOs and volunteer dispatchers in real time to rescue surplus food before it goes to waste.
-          </p>
+      {/* --- HERO SECTION WITH BG IMAGE --- */}
+      <section className="relative w-full min-h-[70vh] md:min-h-[85vh] flex items-center justify-center overflow-hidden bg-slate-50 dark:bg-slate-950 transition-colors duration-300">
+        
+        {/* Background Image aligned to the right side */}
+        <img 
+          src="/herosection_image.png" 
+          alt="Food Rescue Background" 
+          className="absolute inset-0 w-full h-full object-cover object-center md:object-right select-none z-0 opacity-100 dark:opacity-95" 
+        />
+        {/* Gradient Overlay for blending into the background on the left */}
+        <div className="absolute inset-0 bg-transparent dark:bg-gradient-to-r dark:from-slate-950/60 dark:via-slate-950/20 dark:to-transparent z-10"></div>
 
-          <div className="flex flex-col sm:flex-row gap-4 pt-4">
-            {user ? (
-              <>
-                {user.role === 'donor' && (
-                  <>
-                    <Link 
-                      to="/donor"
-                      className="group bg-primary-500 text-white font-semibold px-6 py-4 rounded-2xl shadow-xl shadow-primary-500/10 hover:bg-primary-600 transition-all flex items-center justify-center gap-2 animate-in fade-in"
-                    >
-                      Create Food Donation
-                      <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                    </Link>
-                    <Link 
-                      to="/donor"
-                      className="bg-white border border-slate-200 text-slate-700 font-semibold px-6 py-4 rounded-2xl hover:bg-slate-50 transition-all flex items-center justify-center gap-2 animate-in fade-in"
-                    >
-                      View Impact Profile
-                    </Link>
-                  </>
-                )}
-                {user.role === 'ngo_admin' && (
-                  <>
-                    <Link 
-                      to="/ngo"
-                      className="group bg-secondary-500 text-white font-semibold px-6 py-4 rounded-2xl shadow-xl shadow-secondary-500/10 hover:bg-secondary-600 transition-all flex items-center justify-center gap-2 animate-in fade-in"
-                    >
-                      Claim Available Food
-                      <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                    </Link>
-                    <Link 
-                      to="/ngo"
-                      className="bg-white border border-slate-200 text-slate-700 font-semibold px-6 py-4 rounded-2xl hover:bg-slate-50 transition-all flex items-center justify-center gap-2 animate-in fade-in"
-                    >
-                      Manage Deliveries
-                    </Link>
-                  </>
-                )}
-                {user.role === 'volunteer' && (
-                  <>
-                    <Link 
-                      to="/volunteer"
-                      className="group bg-blue-500 text-white font-semibold px-6 py-4 rounded-2xl shadow-xl shadow-blue-500/10 hover:bg-blue-600 transition-all flex items-center justify-center gap-2 animate-in fade-in"
-                    >
-                      View Active Pickups
-                      <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                    </Link>
-                    <Link 
-                      to="/volunteer"
-                      className="bg-white border border-slate-200 text-slate-700 font-semibold px-6 py-4 rounded-2xl hover:bg-slate-50 transition-all flex items-center justify-center gap-2 animate-in fade-in"
-                    >
-                      My Route Map
-                    </Link>
-                  </>
-                )}
-                {user.role === 'super_admin' && (
-                  <>
-                    <Link 
-                      to="/admin"
-                      className="group bg-slate-900 text-white font-semibold px-6 py-4 rounded-2xl shadow-xl shadow-slate-900/10 hover:bg-slate-800 transition-all flex items-center justify-center gap-2 animate-in fade-in"
-                    >
-                      Go to Admin Panel
-                      <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                    </Link>
-                    <Link 
-                      to="/admin"
-                      className="bg-white border border-slate-200 text-slate-700 font-semibold px-6 py-4 rounded-2xl hover:bg-slate-50 transition-all flex items-center justify-center gap-2 animate-in fade-in"
-                    >
-                      Verify NGOs
-                    </Link>
-                  </>
-                )}
-              </>
-            ) : (
-              <>
-                <Link 
-                  to="/register"
-                  className="group bg-slate-900 text-white font-semibold px-6 py-4 rounded-2xl shadow-xl shadow-slate-900/10 hover:bg-slate-800 transition-all flex items-center justify-center gap-2 animate-in fade-in"
-                >
-                  Become a Partner
-                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </Link>
-                <Link 
-                  to="/login"
-                  className="bg-white border border-slate-200 text-slate-700 font-semibold px-6 py-4 rounded-2xl hover:bg-slate-50 transition-all flex items-center justify-center gap-2 animate-in fade-in"
-                >
-                  Explore Active Donations
-                </Link>
-              </>
-            )}
-          </div>
+        {/* Content Container (overlay text on top) */}
+        <div className="relative z-20 max-w-7xl mx-auto px-6 py-20 grid md:grid-cols-12 gap-12 w-full items-center">
+          <div className="md:col-span-8 lg:col-span-7 flex flex-col gap-6 text-left">
+            <div className="inline-flex items-center gap-2 bg-primary-500/10 border border-primary-900/30 text-primary-400 px-3.5 py-1.5 rounded-full text-xs font-semibold w-fit">
+              <Heart className="w-3.5 h-3.5 fill-primary-500 text-primary-500" />
+              Empowering Communities to Combat Hunger
+            </div>
+            
+            <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-[1.1] font-sans">
+              <span className="text-white">Rescue Surplus Food.</span><br />
+              <span className="bg-gradient-to-r from-primary-500 to-secondary-500 bg-clip-text text-transparent">
+                Feed Hungry Lives.
+              </span>
+            </h1>
+            
+            <p className="text-sm md:text-base text-slate-300 max-w-xl leading-relaxed font-bold">
+              ResQMeal connects local businesses and food donors with verified NGOs and volunteer fleets in real time to rescue surplus food before it goes to waste.
+            </p>
 
-          {/* Micro-Features Row */}
-          <div className="grid grid-cols-3 gap-6 border-t border-slate-200/60 pt-8 mt-4 text-slate-500">
-            <div className="flex flex-col gap-1">
-              <span className="font-bold text-slate-800 text-sm flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-primary-500" /> Geolocation
-              </span>
-              <span className="text-xs">Radius Searches</span>
-            </div>
-            <div className="flex flex-col gap-1">
-              <span className="font-bold text-slate-800 text-sm flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-secondary-500" /> Real-time
-              </span>
-              <span className="text-xs">Socket.IO updates</span>
-            </div>
-            <div className="flex flex-col gap-1">
-              <span className="font-bold text-slate-800 text-sm flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-blue-500" /> Verified
-              </span>
-              <span className="text-xs">Only approved NGOs</span>
+            <div className="flex flex-col sm:flex-row gap-4 pt-2">
+              <Link 
+                to={user ? getDashboardPath(user.role) : "/join"}
+                className="group bg-primary-500 hover:bg-primary-600 text-white font-extrabold px-6 py-4 rounded-2xl shadow-xl shadow-primary-500/15 transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-widest active:scale-[0.98]"
+              >
+                {user ? getDashboardLabel(user.role) : "Get Started"}
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </Link>
+              <Link 
+                to="/how-it-works"
+                className="bg-slate-900/80 backdrop-blur-sm border border-slate-800 text-slate-300 hover:bg-slate-800 font-bold px-6 py-4 rounded-2xl transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-widest"
+              >
+                See How It Works
+              </Link>
             </div>
           </div>
-        </div>
-
-        <div className="md:col-span-5 relative flex justify-center">
-          <div className="absolute -inset-4 bg-gradient-to-tr from-primary-200/30 to-secondary-200/20 rounded-full blur-3xl -z-10 animate-spin-slow"></div>
-          <img 
-            src="/hero_donation.jpg" 
-            alt="Food Rescue Illustration" 
-            className="w-full max-w-md md:max-w-full rounded-2xl drop-shadow-2xl hover:scale-[1.02] transition-transform duration-500"
-          />
         </div>
       </section>
 
-      {/* Impact Counter Section */}
-      <section id="impact" className="bg-white border-y border-slate-100 py-12 shadow-sm">
+      {/* --- REAL IMPACT STATS --- */}
+      <section className="bg-white dark:bg-slate-900 border-y border-slate-150 dark:border-slate-800/80 py-12 shadow-sm transition-colors duration-300">
         <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8">
-          {stats.map((stat, i) => (
+          {[
+            { val: impactStats.mealsRescued.toLocaleString() + '+', label: 'Meals Rescued', color: 'text-primary-500' },
+            { val: impactStats.successfulRescues.toLocaleString() + '+', label: 'Completed Rescues', color: 'text-secondary-500' },
+            { val: impactStats.verifiedNGOs.toString(), label: 'Verified NGOs', color: 'text-blue-500' },
+            { val: impactStats.rescueSuccessRate.toString() + '%', label: 'Success Rate', color: 'text-purple-500' }
+          ].map((item, i) => (
             <div key={i} className="flex flex-col items-center justify-center text-center">
-              <span className={`text-3xl md:text-5xl font-extrabold ${stat.color} tracking-tight font-sans`}>
-                {stat.value}
+              <span className={`text-3xl md:text-5xl font-black ${item.color} tracking-tight font-sans`}>
+                {item.val}
               </span>
-              <span className="text-sm text-slate-500 font-semibold uppercase tracking-wider mt-2">
-                {stat.label}
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-extrabold uppercase tracking-widest mt-2 block">
+                {item.label}
               </span>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Interactive Workflow Section */}
-      <section id="how-it-works" className="max-w-7xl mx-auto px-6 py-20 md:py-28 text-center">
-        <div className="max-w-3xl mx-auto mb-16">
-          <span className="text-primary-500 font-bold uppercase text-xs tracking-widest">Seamless Coordination</span>
-          <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mt-2 font-sans">
-            How The Rescue Workflow Operates
+      {/* --- SHORT PROBLEM STATEMENT --- */}
+      <section className="max-w-4xl mx-auto px-6 py-20 text-center space-y-6">
+        <div className="w-12 h-12 rounded-full bg-rose-50 dark:bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
+          <AlertTriangle className="w-6 h-6" />
+        </div>
+        <div className="space-y-2">
+          <span className="text-[10px] font-black tracking-widest text-rose-500 uppercase">The Coordination Problem</span>
+          <h2 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-white font-sans tracking-tight">
+            Why Does Fresh, Edible Food Go to Waste?
           </h2>
-          <p className="text-slate-500 mt-4 leading-relaxed">
-            Our specialized platform segments operations into three custom user interfaces to make surplus food rescue fast, hygienic, and trace-friendly.
+        </div>
+        <p className="text-xs md:text-sm text-slate-600 dark:text-slate-350 leading-relaxed font-semibold max-w-2xl mx-auto">
+          Caterers, wedding halls, and restaurants cannot store surplus food, yet local shelters are in desperate need. The bottleneck has always been **coordination**: matching donor expiry windows with verified NGO dispatch fleets in real-time. ResQMeal bridges this gap instantly.
+        </p>
+      </section>
+
+      {/* --- SOLUTION & HOW IT WORKS PREVIEW --- */}
+      <section className="bg-slate-100 dark:bg-slate-900/40 border-y border-slate-150 dark:border-slate-800/80 py-20 text-center transition-colors duration-300">
+        <div className="max-w-7xl mx-auto px-6 space-y-12">
+          <div className="max-w-2xl mx-auto space-y-2">
+            <span className="text-[10px] font-black uppercase text-secondary-500 tracking-widest">Platform Design</span>
+            <h2 className="text-2xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+              An Automated Rescue Pipeline
+            </h2>
+            <p className="text-xs text-slate-550 dark:text-slate-400 font-semibold leading-relaxed">
+              ResQMeal manages logistics through four integrated operational phases.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 text-left">
+            {[
+              { num: '01', title: 'Food Discovery', desc: 'Donors post details about fresh surplus batches including photos and exact expiry.', icon: Package, color: 'text-primary-500 bg-primary-50 dark:bg-primary-500/10' },
+              { num: '02', title: 'Rescue Match', desc: 'System parses location coordinates and notifies verified local NGOs immediately.', icon: Bell, color: 'text-secondary-500 bg-secondary-50 dark:bg-secondary-500/10' },
+              { num: '03', title: 'Live Tracking', desc: 'Dispatched volunteer acceptance triggers live route GPS tracking to donor.', icon: Truck, color: 'text-blue-500 bg-blue-50 dark:bg-blue-500/10' },
+              { num: '04', title: 'Handoff Proof', desc: 'Volunteer drops off items and uploads proof photo for the final carbon audit.', icon: Sparkles, color: 'text-purple-500 bg-purple-50 dark:bg-purple-550/10' }
+            ].map((phase, idx) => {
+              const Icon = phase.icon;
+              return (
+                <div key={idx} className="bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className={`p-2.5 rounded-xl ${phase.color}`}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <span className="text-lg font-black text-slate-300 dark:text-slate-700">{phase.num}</span>
+                  </div>
+                  <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">{phase.title}</h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-2 leading-relaxed">
+                    {phase.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="pt-4">
+            <Link 
+              to="/how-it-works"
+              className="inline-flex items-center gap-1.5 text-xs font-black text-primary-500 hover:text-primary-600 uppercase tracking-widest transition-colors"
+            >
+              Learn More About Architecture
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* --- MEET THE ECOSYSTEM --- */}
+      <section className="max-w-7xl mx-auto px-6 py-20 text-center space-y-12 w-full">
+        <div className="max-w-2xl mx-auto space-y-2">
+          <span className="text-[10px] font-black uppercase text-primary-500 tracking-widest">Our Ecosystem</span>
+          <h2 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+            Role-Based Portals For Rapid Action
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold leading-relaxed">
+            ResQMeal provides custom interfaces built to address role-specific logistics constraints.
           </p>
         </div>
 
-        {/* Tab Controls */}
-        <div className="flex justify-center p-1 bg-slate-200/60 rounded-2xl max-w-md mx-auto mb-12 border border-slate-300/30">
-          {Object.keys(workflows).map((tab) => (
+        {/* Tab Buttons */}
+        <div className="flex justify-center bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 p-1.5 rounded-2xl w-fit mx-auto gap-2">
+          {[
+            { id: 'donor', label: 'Donors' },
+            { id: 'ngo', label: 'NGO Admins' },
+            { id: 'volunteer', label: 'Volunteers' }
+          ].map(tab => (
             <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`flex-1 py-3 text-sm font-bold rounded-xl capitalize transition-all ${
-                activeTab === tab 
-                  ? 'bg-white text-slate-900 shadow-md' 
-                  : 'text-slate-500 hover:text-slate-800'
+              key={tab.id}
+              onClick={() => setActiveRole(tab.id)}
+              className={`px-6 py-3 rounded-xl text-xs font-bold transition-all ${
+                activeRole === tab.id
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              {tab === 'ngo' ? 'NGO Admin' : tab}
+              {tab.label}
             </button>
           ))}
         </div>
 
-        {/* Active Tab Panel */}
-        <div className="glass-panel rounded-3xl p-8 md:p-12 max-w-4xl mx-auto grid md:grid-cols-2 gap-10 items-center text-left shadow-xl shadow-slate-200/50">
-          <div className="flex flex-col gap-6">
-            <span className={`px-3 py-1 rounded-full text-xs font-bold w-fit ${workflows[activeTab].badgeColor}`}>
-              {workflows[activeTab].subtitle}
-            </span>
-            <h3 className="text-2xl md:text-3xl font-extrabold text-slate-900 font-sans">
-              {workflows[activeTab].title}
-            </h3>
-            <p className="text-slate-600 leading-relaxed">
-              {workflows[activeTab].description}
+        {/* Ecosystem Tab Panel */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-800 rounded-3xl p-8 max-w-4xl mx-auto grid md:grid-cols-2 gap-8 text-left shadow-xl shadow-slate-100/25 dark:shadow-none items-center">
+          <div className="space-y-6">
+            <div>
+              <span className="text-[9px] font-black uppercase tracking-widest text-primary-500">
+                {ecosystemRoles[activeRole].subtitle}
+              </span>
+              <h3 className="text-xl md:text-2xl font-black text-slate-900 dark:text-white leading-tight mt-1">
+                {ecosystemRoles[activeRole].title}
+              </h3>
+            </div>
+            <p className="text-xs text-slate-655 dark:text-slate-400 font-semibold leading-relaxed">
+              {ecosystemRoles[activeRole].desc}
             </p>
             
-            {user ? (
-              <Link 
-                to={
-                  user.role === 'ngo_admin' ? '/ngo' : 
-                  user.role === 'donor' ? '/donor' : 
-                  user.role === 'volunteer' ? '/volunteer' : '/admin'
-                } 
-                className="mt-2 text-primary-500 font-bold text-sm flex items-center gap-1.5 hover:underline animate-in fade-in"
-              >
-                Go to Your {user.role === 'ngo_admin' ? 'NGO' : user.role.charAt(0).toUpperCase() + user.role.slice(1)} Dashboard
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            ) : (
-              <Link 
-                to={`/register?role=${activeTab === 'ngo' ? 'ngo_admin' : activeTab}`} 
-                className="mt-2 text-primary-500 font-bold text-sm flex items-center gap-1.5 hover:underline"
-              >
-                {workflows[activeTab].cta}
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            )}
+            <ul className="space-y-3 pt-2">
+              {ecosystemRoles[activeRole].bullets.map((bullet, i) => (
+                <li key={i} className="flex gap-2 text-xs font-semibold text-slate-650 dark:text-slate-300 items-center">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary-500 shrink-0" />
+                  <span>{bullet}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* Tab Steps */}
-          <div className="bg-slate-50/50 border border-slate-200/60 rounded-2xl p-6 md:p-8 flex flex-col gap-6 shadow-sm">
-            <h4 className="font-bold text-slate-800 border-b border-slate-200/80 pb-3">Operational Milestones</h4>
-            <div className="flex flex-col gap-4">
-              {workflows[activeTab].steps.map((step, i) => (
-                <div key={i} className="flex gap-4 items-start">
-                  <span className="w-6 h-6 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                    {i + 1}
-                  </span>
-                  <p className="text-sm text-slate-600">{step}</p>
-                </div>
-              ))}
-            </div>
+          <div className="bg-slate-50 dark:bg-slate-800/40 p-6 border border-slate-100 dark:border-slate-800 rounded-2xl flex flex-col justify-center items-center text-center space-y-6">
+            <span className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
+              Join as {ecosystemRoles[activeRole].title}
+            </span>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold leading-relaxed max-w-xs">
+              Complete your verification profile and begin coordinating rescues immediately.
+            </p>
+            <Link
+              to={user ? getDashboardPath(user.role) : ecosystemRoles[activeRole].link}
+              className="px-5 py-3 bg-primary-500 hover:bg-primary-600 text-white font-extrabold text-[10px] uppercase tracking-wider rounded-xl transition-all shadow-md shadow-primary-500/10"
+            >
+              {user ? getDashboardLabel(user.role) : ecosystemRoles[activeRole].cta}
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* Features Grid */}
-      <section id="features" className="bg-white border-y border-slate-100 py-20 md:py-28">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="max-w-3xl mx-auto text-center mb-20">
-            <span className="text-secondary-500 font-bold uppercase text-xs tracking-widest">Premium Features</span>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mt-2 font-sans">
-              Designed For High Reliability Logistics
+      {/* --- WHY RESQMEAL --- */}
+      <section className="bg-white dark:bg-slate-900 border-y border-slate-150 dark:border-slate-800/80 py-20 transition-colors duration-300">
+        <div className="max-w-7xl mx-auto px-6 space-y-12">
+          <div className="max-w-2xl mx-auto text-center space-y-2">
+            <span className="text-[10px] font-black uppercase text-secondary-500 tracking-widest">Platform Core Strengths</span>
+            <h2 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+              Built For Operational Excellence
             </h2>
-            <p className="text-slate-500 mt-4">
-              We leverage real-time technologies, interactive maps, and automated algorithms to make food rescue fast and transparent.
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold leading-relaxed">
+              We leverage live telemetry, automated matching, and photo verifications to resolve surplus food pickup.
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
-            {/* Feature 1 */}
-            <div className="p-8 rounded-3xl bg-slate-50 hover:bg-slate-50/50 border border-slate-200/60 hover:border-primary-500/20 transition-all hover:shadow-lg group">
-              <div className="w-12 h-12 rounded-2xl bg-primary-100 text-primary-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <Navigation className="w-6 h-6 fill-primary-200" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Live GPS Tracking</h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Watch the volunteer's journey live on the Google Maps tracker. Donors and NGOs see exact paths, vehicle types, and real-time handoff ETA updates.
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
+            <div className="space-y-3">
+              <span className="text-lg font-black text-primary-500">01 / GPS Telemetry</span>
+              <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Live Route Tracking</h4>
+              <p className="text-[11px] text-slate-550 dark:text-slate-450 font-semibold leading-relaxed">
+                Watch volunteers move in real-time from donor locations to beneficiary shelters. Reduces communication gaps and updates timing ETAs automatically.
               </p>
             </div>
-
-            {/* Feature 2 */}
-            <div className="p-8 rounded-3xl bg-slate-50 hover:bg-slate-50/50 border border-slate-200/60 hover:border-secondary-500/20 transition-all hover:shadow-lg group">
-              <div className="w-12 h-12 rounded-2xl bg-secondary-100 text-secondary-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <TrendingUp className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Smart Expansion Radius</h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                If nearby NGOs do not accept, our backend automatically expands the search radius (10km → 20km → 50km) until food is safely claimed before expiry.
+            <div className="space-y-3">
+              <span className="text-lg font-black text-secondary-500">02 / Fraud Shield</span>
+              <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Mandated Photo Verification</h4>
+              <p className="text-[11px] text-slate-550 dark:text-slate-450 font-semibold leading-relaxed">
+                Volunteers must submit photo proofs at the pickup (from donor) and handover stages to verify physical compliance logs.
               </p>
             </div>
-
-            {/* Feature 3 */}
-            <div className="p-8 rounded-3xl bg-slate-50 hover:bg-slate-50/50 border border-slate-200/60 hover:border-blue-500/20 transition-all hover:shadow-lg group">
-              <div className="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <Bell className="w-6 h-6 fill-blue-200" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Socket.IO Live Alerts</h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Instant websocket notification alerts connect users directly. Get prompt notifications for assignments, claims, pick-ups, and handoff actions.
-              </p>
-            </div>
-
-            {/* Feature 4 */}
-            <div className="p-8 rounded-3xl bg-slate-50 hover:bg-slate-50/50 border border-slate-200/60 hover:border-emerald-500/20 transition-all hover:shadow-lg group">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <FileCheck className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Cloudinary Photo Proofs</h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Ensuring transparency. Volunteers capture and upload image proofs at pickup and delivery locations to guarantee successful dropoffs.
-              </p>
-            </div>
-
-            {/* Feature 5 */}
-            <div className="p-8 rounded-3xl bg-slate-50 hover:bg-slate-50/50 border border-slate-200/60 hover:border-violet-500/20 transition-all hover:shadow-lg group">
-              <div className="w-12 h-12 rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <UserCheck className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Role Verification Control</h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Super Admins verify NGO license numbers. NGO Admins review and approve pending volunteer applications to prevent unauthorized usage.
-              </p>
-            </div>
-
-            {/* Feature 6 */}
-            <div className="p-8 rounded-3xl bg-slate-50 hover:bg-slate-50/50 border border-slate-200/60 hover:border-orange-500/20 transition-all hover:shadow-lg group">
-              <div className="w-12 h-12 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <Smartphone className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Mobile Responsive UI</h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Designed to run on smartphones. Volunteers on motorcycles can easily update status flags, navigate routes, and handle deliveries on-the-go.
+            <div className="space-y-3">
+              <span className="text-lg font-black text-blue-500">03 / Verified Network</span>
+              <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Secure Partner Ecosystem</h4>
+              <p className="text-[11px] text-slate-550 dark:text-slate-450 font-semibold leading-relaxed">
+                Only approved NGOs with government registration details can lock donations, ensuring food hygiene compliance.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* CTA Footer Banner */}
-      <section className="bg-slate-900 text-white py-20 px-6 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-primary-500/10 rounded-full blur-3xl -mr-20 -mt-20"></div>
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-secondary-500/10 rounded-full blur-3xl -ml-20 -mb-20"></div>
-        
-        <div className="max-w-4xl mx-auto text-center flex flex-col gap-6 relative z-10">
-          <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight font-sans">
-            Ready to Help Feed Lives?
+      {/* --- FINAL CTA --- */}
+      <section className="bg-slate-900 text-white py-20 px-6 relative overflow-hidden text-center w-full">
+        {/* Glow effect */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary-500/10 rounded-full blur-3xl -z-10 animate-pulse"></div>
+
+        <div className="max-w-2xl mx-auto space-y-6 relative z-10">
+          <h2 className="text-3xl md:text-5xl font-black font-sans tracking-tight">
+            Ready to combat food waste?
           </h2>
-          <p className="text-slate-300 text-base md:text-lg max-w-xl mx-auto leading-relaxed">
-            Join ResQMeal today. Help us reduce landfills, conserve resources, and bridge the gap between abundance and shortage.
+          <p className="text-xs md:text-sm text-slate-400 font-semibold leading-relaxed">
+            Create your account today. Whether you have surplus food, distribute it to shelters, or deliver missions on the road—your actions feed local lives.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mt-4">
+          <div className="pt-4 flex flex-col sm:flex-row justify-center gap-4">
             {user ? (
-              <>
-                <Link 
-                  to={
-                    user.role === 'ngo_admin' ? '/ngo' : 
-                    user.role === 'donor' ? '/donor' : 
-                    user.role === 'volunteer' ? '/volunteer' : '/admin'
-                  }
-                  className="bg-primary-500 hover:bg-primary-600 active:scale-[0.98] text-white font-bold px-8 py-4 rounded-2xl transition-all shadow-lg shadow-primary-500/10 flex items-center justify-center gap-2 animate-in fade-in"
-                >
-                  Go to Dashboard
-                  <ArrowRight className="w-5 h-5" />
-                </Link>
-                <button 
-                  onClick={() => {
-                    const element = document.getElementById('features');
-                    if (element) element.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="bg-white/10 hover:bg-white/15 active:scale-[0.98] border border-white/10 text-white font-bold px-8 py-4 rounded-2xl transition-all animate-in fade-in"
-                >
-                  Explore Features
-                </button>
-              </>
+              <Link 
+                to={getDashboardPath(user.role)}
+                className="bg-primary-500 hover:bg-primary-600 text-white font-extrabold px-8 py-4 rounded-2xl shadow-xl shadow-primary-500/15 transition-all text-xs uppercase tracking-widest active:scale-[0.98]"
+              >
+                {getDashboardLabel(user.role)}
+              </Link>
             ) : (
               <>
                 <Link 
-                  to="/register" 
-                  className="bg-primary-500 hover:bg-primary-600 active:scale-[0.98] text-white font-bold px-8 py-4 rounded-2xl transition-all shadow-lg shadow-primary-500/10"
+                  to="/join"
+                  className="bg-primary-500 hover:bg-primary-600 text-white font-extrabold px-6 py-4 rounded-2xl shadow-xl shadow-primary-500/15 transition-all text-xs uppercase tracking-widest active:scale-[0.98]"
                 >
-                  Sign Up to Partner
+                  Become a Partner
                 </Link>
                 <Link 
-                  to="/login" 
-                  className="bg-white/10 hover:bg-white/15 active:scale-[0.98] border border-white/10 text-white font-bold px-8 py-4 rounded-2xl transition-all"
+                  to="/login"
+                  className="bg-white/10 hover:bg-white/15 text-white border border-white/15 font-bold px-6 py-4 rounded-2xl transition-all text-xs uppercase tracking-widest"
                 >
-                  Partner Log In
+                  Sign In
                 </Link>
               </>
             )}
@@ -465,33 +401,9 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Real Footer */}
-      <footer className="bg-slate-950 text-slate-500 text-xs py-12 border-t border-slate-900 mt-auto">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-          <Link 
-            to="/" 
-            onClick={(e) => {
-              e.preventDefault();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="flex items-center gap-2 group cursor-pointer"
-          >
-            <div className="w-6 h-6 rounded-md bg-primary-500 flex items-center justify-center text-white font-extrabold text-[11px] group-hover:scale-105 transition-transform">
-              R
-            </div>
-            <span className="font-bold text-slate-300 text-sm">ResQMeal</span>
-          </Link>
-          
-          <div className="flex gap-8">
-            <span className="hover:text-slate-300 cursor-pointer">Security Protocol</span>
-            <span className="hover:text-slate-300 cursor-pointer">Terms of Service</span>
-            <span className="hover:text-slate-300 cursor-pointer">Privacy Charter</span>
-          </div>
-          
-          <div>
-            &copy; {new Date().getFullYear()} ResQMeal. Built for Student Final-Year Project.
-          </div>
-        </div>
+      {/* Footer */}
+      <footer className="bg-white dark:bg-slate-900 border-t border-slate-150 dark:border-slate-800 py-8 px-6 text-center text-xs text-slate-450 dark:text-slate-400 font-semibold transition-colors duration-300">
+        &copy; {new Date().getFullYear()} ResQMeal. All rights reserved. Save Food • Feed Lives.
       </footer>
     </div>
   );

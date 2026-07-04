@@ -15,12 +15,33 @@ const volunteerProfileSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['PENDING', 'APPROVED', 'REJECTED'],
+      enum: ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED'],
       default: 'PENDING'
     },
     isAvailable: {
       type: Boolean,
       default: false // Set to true after NGO approval and volunteer sets active status
+    },
+    identityProofUrl: {
+      type: String
+    },
+    address: {
+      type: String
+    },
+    age: {
+      type: Number,
+      required: [true, 'Age is required']
+    },
+    availability: {
+      type: String,
+      default: 'Flexible'
+    },
+    emergencyContact: {
+      type: String,
+      default: ''
+    },
+    motivation: {
+      type: String
     },
     vehicleType: {
       type: String,
@@ -40,7 +61,13 @@ const volunteerProfileSchema = new mongoose.Schema(
     },
     lastLocationUpdate: {
       type: Date
-    }
+    },
+    warnings: [
+      {
+        reason: { type: String, required: true },
+        date: { type: Date, default: Date.now }
+      }
+    ]
   },
   {
     timestamps: true

@@ -228,7 +228,7 @@ const Login = () => {
                     type="email"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
-                    placeholder="name@example.com"
+                    placeholder="Enter your email address..."
                     className={inputCls}
                     required
                   />
@@ -255,7 +255,7 @@ const Login = () => {
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    placeholder="••••••••"
+                    placeholder="Enter your password..."
                     className={`${inputCls} pr-12`}
                     required
                   />

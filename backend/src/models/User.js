@@ -93,4 +93,16 @@ userSchema.methods.generateResetToken = function () {
   return rawToken;
 };
 
+// Virtual populate for NGO profile
+userSchema.virtual('profile', {
+  ref: 'NGOProfile',
+  localField: '_id',
+  foreignField: 'user',
+  justOne: true
+});
+
+// Ensure virtual fields are serialized
+userSchema.set('toObject', { virtuals: true });
+userSchema.set('toJSON', { virtuals: true });
+
 module.exports = mongoose.model('User', userSchema);

@@ -48,7 +48,8 @@ const donationSchema = new mongoose.Schema(
         'DELIVERED',
         'COMPLETED',
         'CANCELLED',
-        'EXPIRED'
+        'EXPIRED',
+        'INTERRUPTED'
       ],
       default: 'AVAILABLE'
     },
@@ -69,12 +70,8 @@ const donationSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Beneficiary'
     },
-    pickupProofImage: {
-      type: String
-    },
-    deliveryProofImage: {
-      type: String
-    },
+    pickupProofImages: [{ type: String }],   // Array of Cloudinary URLs uploaded at pickup stage
+    deliveryProofImages: [{ type: String }],  // Array of Cloudinary URLs uploaded at delivery stage
     // Keep track of which NGOs requested this pickup
     requestedByNGOs: [
       {
@@ -94,7 +91,18 @@ const donationSchema = new mongoose.Schema(
     description: { type: String, trim: true },
     pickupTime: { type: Date },
     altPhone:   { type: String, trim: true },
-    specialInstructions: { type: String, trim: true }
+    specialInstructions: { type: String, trim: true },
+    
+    // Volunteer delivery tracking fields
+    declineReason: { type: String },
+    cancellationReason: { type: String },
+    deliveryTimeline: [
+      {
+        status: { type: String, required: true },
+        message: { type: String, required: true },
+        timestamp: { type: Date, default: Date.now }
+      }
+    ]
   },
   {
     timestamps: true

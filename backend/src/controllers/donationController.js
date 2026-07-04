@@ -101,10 +101,26 @@ const getDonations = async (req, res, next) => {
       // Donors see their own history
       query.donor = req.user._id;
     } else if (req.user.role === 'ngo_admin') {
-      // NGOs see donations they've requested, locked, or which are general AVAILABLE within their radius
-      // For simplicity, fetch all relevant to the NGO
+      // Fetch NGO profile to get location and radius
+      const ngoProfile = await NGOProfile.findOne({ user: req.user._id });
+      
+      let availableCondition = { status: 'AVAILABLE' };
+      
+      // If NGO has coordinates, filter AVAILABLE donations by radius
+      if (ngoProfile && ngoProfile.location && ngoProfile.location.coordinates && ngoProfile.location.coordinates.length === 2) {
+        const radiusInRadians = (ngoProfile.serviceRadiusKm || 10) / 6378.1;
+        availableCondition = {
+          status: 'AVAILABLE',
+          pickupLocation: {
+            $geoWithin: {
+              $centerSphere: [ngoProfile.location.coordinates, radiusInRadians]
+            }
+          }
+        };
+      }
+
       query.$or = [
-        { status: 'AVAILABLE' },
+        availableCondition,
         { assignedNGO: req.user._id },
         { 'requestedByNGOs.ngo': req.user._id }
       ];
@@ -150,35 +166,38 @@ const getDonationById = async (req, res, next) => {
 };
 
 /**
- * @desc    NGO requests pickup for a donation
+ * @desc    Request to pick up a donation
  * @route   POST /api/donations/:id/request
  * @access  Private (NGO Admin only)
  */
 const requestDonation = async (req, res, next) => {
   try {
-    const donation = await Donation.findById(req.params.id);
-
-    if (!donation) {
-      return res.status(404).json({ message: 'Donation not found' });
-    }
-
-    if (donation.status !== 'AVAILABLE' && donation.status !== 'REQUESTED') {
-      return res.status(400).json({ message: 'Donation is no longer available for requests' });
-    }
-
-    // Check if NGO already requested
-    const alreadyRequested = donation.requestedByNGOs.some(
-      (reqObj) => reqObj.ngo.toString() === req.user._id.toString()
+    // Atomically find the donation IF it's still available and lock it to this NGO
+    const donation = await Donation.findOneAndUpdate(
+      { _id: req.params.id, status: 'AVAILABLE' },
+      { 
+        status: 'REQUESTED',
+        $push: { requestedByNGOs: { ngo: req.user._id } } 
+      },
+      { new: true }
     );
 
-    if (alreadyRequested) {
-      return res.status(400).json({ message: 'You have already requested this donation' });
-    }
+    if (!donation) {
+      // If we couldn't find it with status: 'AVAILABLE', it means another NGO claimed it first, or it doesn't exist
+      const existingDonation = await Donation.findById(req.params.id);
+      if (!existingDonation) {
+        return res.status(404).json({ message: 'Donation not found' });
+      }
+      
+      const alreadyRequested = existingDonation.requestedByNGOs.find(
+        r => r.ngo.toString() === req.user._id.toString()
+      );
+      if (alreadyRequested) {
+        return res.status(400).json({ message: 'You have already requested this donation' });
+      }
 
-    // Add request
-    donation.requestedByNGOs.push({ ngo: req.user._id });
-    donation.status = 'REQUESTED';
-    await donation.save();
+      return res.status(409).json({ message: 'This donation was just claimed by another NGO closer or faster than you.' });
+    }
 
     // Broadcast update
     if (req.io) {

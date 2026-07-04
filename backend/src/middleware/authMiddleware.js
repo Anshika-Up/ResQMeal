@@ -19,6 +19,19 @@ const protect = async (req, res, next) => {
         return res.status(401).json({ message: 'Not authorized, user not found' });
       }
 
+      // Check if user is suspended
+      if (req.user.accountStatus === 'SUSPENDED') {
+        return res.status(403).json({ message: 'You have been blocked by NGO beacuse of mislead' });
+      }
+
+      if (req.user.role === 'volunteer') {
+        const VolunteerProfile = require('../models/VolunteerProfile');
+        const volProfile = await VolunteerProfile.findOne({ user: req.user._id });
+        if (volProfile && volProfile.status === 'SUSPENDED') {
+          return res.status(403).json({ message: 'You have been blocked by NGO beacuse of mislead' });
+        }
+      }
+
       // Check if user has logged out from all devices after this token was issued
       if (req.user.lastLogoutAll) {
         const issuedAtMs = decoded.iat * 1000;
