@@ -139,63 +139,114 @@ const DonationMonitoring = () => {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm whitespace-nowrap">
-              <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
-                <tr>
-                  <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs">Donation Info</th>
-                  <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs">Donor</th>
-                  <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs">Assigned NGO</th>
-                  <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs">Status</th>
-                  <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredDonations.map((donation) => (
-                  <tr key={donation._id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                    <td className="px-6 py-4">
-                      <p className="font-bold text-slate-900 dark:text-white">{donation.foodName}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{donation.quantity}</p>
-                      <p className="text-[10px] text-slate-400 mt-1">{new Date(donation.createdAt).toLocaleString()}</p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
-                          <User className="w-3 h-3" />
-                        </div>
-                        <span className="font-medium text-slate-700 dark:text-slate-300">{donation.donor?.name || 'Unknown'}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      {donation.assignedNGO ? (
-                        <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
-                            <Building2 className="w-3 h-3" />
-                          </div>
-                          <span className="font-medium text-slate-700 dark:text-slate-300">{donation.assignedNGO.name}</span>
-                        </div>
-                      ) : (
-                        <span className="text-slate-400 text-xs italic">Unassigned</span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${getStatusColor(donation.status)}`}>
-                        {donation.status.replace(/_/g, ' ')}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={() => setSelectedDonation(donation)}
-                        className="p-2 text-slate-400 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 rounded-lg transition-colors inline-flex"
-                        title="View Full Details"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                      </button>
-                    </td>
+          <div className="space-y-4">
+            {/* Desktop View (Table) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm whitespace-nowrap">
+                <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
+                  <tr>
+                    <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs">Donation Info</th>
+                    <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs">Donor</th>
+                    <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs">Assigned NGO</th>
+                    <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs">Status</th>
+                    <th className="px-6 py-4 font-bold uppercase tracking-wider text-xs text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {filteredDonations.map((donation) => (
+                    <tr key={donation._id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                      <td className="px-6 py-4">
+                        <p className="font-bold text-slate-900 dark:text-white">{donation.foodName}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{donation.quantity}</p>
+                        <p className="text-[10px] text-slate-400 mt-1">{new Date(donation.createdAt).toLocaleString()}</p>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2">
+                          <div className="w-6 h-6 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
+                            <User className="w-3 h-3" />
+                          </div>
+                          <span className="font-medium text-slate-700 dark:text-slate-300">{donation.donor?.name || 'Unknown'}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        {donation.assignedNGO ? (
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+                              <Building2 className="w-3 h-3" />
+                            </div>
+                            <span className="font-medium text-slate-700 dark:text-slate-300">{donation.assignedNGO.name}</span>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 text-xs italic">Unassigned</span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${getStatusColor(donation.status)}`}>
+                          {donation.status.replace(/_/g, ' ')}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button
+                          onClick={() => setSelectedDonation(donation)}
+                          className="p-2 text-slate-400 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 rounded-lg transition-colors inline-flex"
+                          title="View Full Details"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile View (Cards) */}
+            <div className="md:hidden p-4 space-y-4">
+              {filteredDonations.map((donation) => (
+                <div key={donation._id} className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-4 space-y-3 shadow-sm">
+                  {/* Donation Header & Status */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-bold text-slate-900 dark:text-white leading-tight">{donation.foodName}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{donation.quantity}</p>
+                    </div>
+                    <span className={`px-2.5 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider ${getStatusColor(donation.status)}`}>
+                      {donation.status.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+
+                  {/* Donor & NGO info */}
+                  <div className="p-3 bg-slate-50/50 dark:bg-slate-800/20 rounded-xl space-y-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <div className="flex items-center gap-2">
+                      <div className="w-5 h-5 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
+                        <User className="w-3 h-3" />
+                      </div>
+                      <span><span className="text-slate-400">Donor:</span> {donation.donor?.name || 'Unknown'}</span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <div className="w-5 h-5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+                        <Building2 className="w-3 h-3" />
+                      </div>
+                      <span>
+                        <span className="text-slate-400">NGO:</span> {donation.assignedNGO ? donation.assignedNGO.name : <span className="italic text-slate-400">Unassigned</span>}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Actions & Timestamp */}
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/50">
+                    <span className="text-[9px] text-slate-400 font-mono">{new Date(donation.createdAt).toLocaleString()}</span>
+                    <button
+                      onClick={() => setSelectedDonation(donation)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 rounded-xl transition-all"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" /> Details
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

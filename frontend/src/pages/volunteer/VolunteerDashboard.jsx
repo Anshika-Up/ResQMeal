@@ -2562,115 +2562,211 @@ const DeliveryHistory = ({ deliveries = [], loading, refreshData }) => {
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs">No records matching current filters exist in the database.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto border border-slate-100 dark:border-slate-800/80 rounded-2xl">
-            <table className="w-full text-left border-collapse min-w-[700px]">
-              <thead>
-                <tr className="bg-slate-50/70 dark:bg-slate-800/30 text-slate-500 dark:text-slate-400 text-[10px] font-black uppercase tracking-wider border-b border-slate-100 dark:border-slate-800">
-                  <th className="p-4 pl-6">Rescue Mission</th>
-                  <th className="p-4">Route Details (Donor → Beneficiary)</th>
-                  <th className="p-4">Date & Status</th>
-                  <th className="p-4">Delivery Proof</th>
-                  <th className="p-4 pr-6 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
-                {filteredHistory.map(del => (
-                  <tr key={del._id} className="hover:bg-slate-50/40 dark:hover:bg-slate-800/10 transition-colors">
-                    <td className="p-4 pl-6">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center shrink-0 border border-slate-100 dark:border-slate-800">
-                          <Package className="w-5 h-5 text-slate-400" />
-                        </div>
-                        <div>
-                          <p className="text-xs font-black text-slate-900 dark:text-white leading-tight">{del.foodName}</p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <span className="text-[9px] font-bold text-primary-500 bg-primary-50 dark:bg-primary-500/10 px-1.5 py-0.5 rounded uppercase">
-                              {del.category || 'Food'}
-                            </span>
-                            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                              {del.quantity} {del.quantityUnit || 'Servings'}
-                            </span>
+          <div className="space-y-4">
+            {/* Desktop View (Table) */}
+            <div className="hidden md:block overflow-x-auto border border-slate-100 dark:border-slate-800/80 rounded-2xl">
+              <table className="w-full text-left border-collapse min-w-[700px]">
+                <thead>
+                  <tr className="bg-slate-50/70 dark:bg-slate-800/30 text-slate-500 dark:text-slate-400 text-[10px] font-black uppercase tracking-wider border-b border-slate-100 dark:border-slate-800">
+                    <th className="p-4 pl-6">Rescue Mission</th>
+                    <th className="p-4">Route Details (Donor → Beneficiary)</th>
+                    <th className="p-4">Date & Status</th>
+                    <th className="p-4">Delivery Proof</th>
+                    <th className="p-4 pr-6 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
+                  {filteredHistory.map(del => (
+                    <tr key={del._id} className="hover:bg-slate-50/40 dark:hover:bg-slate-800/10 transition-colors">
+                      <td className="p-4 pl-6">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center shrink-0 border border-slate-100 dark:border-slate-800">
+                            <Package className="w-5 h-5 text-slate-400" />
                           </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="p-4">
-                      <div className="space-y-1.5 max-w-xs">
-                        <div className="flex items-start gap-1.5 text-[11px]">
-                          <span className="text-slate-400 font-extrabold text-[9px] uppercase tracking-wider w-8 pt-0.5">From:</span>
                           <div>
-                            <span className="font-bold text-slate-800 dark:text-slate-200">{del.donor?.name || 'Donor'}</span>
-                            <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">{del.pickupLocation?.address || 'Pickup location'}</p>
+                            <p className="text-xs font-black text-slate-900 dark:text-white leading-tight">{del.foodName}</p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="text-[9px] font-bold text-primary-500 bg-primary-50 dark:bg-primary-500/10 px-1.5 py-0.5 rounded uppercase">
+                                {del.category || 'Food'}
+                              </span>
+                              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                {del.quantity} {del.quantityUnit || 'Servings'}
+                              </span>
+                            </div>
                           </div>
                         </div>
-                        <div className="flex items-start gap-1.5 text-[11px]">
-                          <span className="text-slate-400 font-extrabold text-[9px] uppercase tracking-wider w-8 pt-0.5">To:</span>
-                          <div>
-                            <span className="font-bold text-slate-800 dark:text-slate-200">{del.assignedBeneficiary?.name || 'Beneficiary'}</span>
-                            <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">{del.assignedBeneficiary?.address || 'Beneficiary Address'}</p>
+                      </td>
+                      <td className="p-4">
+                        <div className="space-y-1.5 max-w-xs">
+                          <div className="flex items-start gap-1.5 text-[11px]">
+                            <span className="text-slate-400 font-extrabold text-[9px] uppercase tracking-wider w-8 pt-0.5">From:</span>
+                            <div>
+                              <span className="font-bold text-slate-800 dark:text-slate-200">{del.donor?.name || 'Donor'}</span>
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">{del.pickupLocation?.address || 'Pickup location'}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-start gap-1.5 text-[11px]">
+                            <span className="text-slate-400 font-extrabold text-[9px] uppercase tracking-wider w-8 pt-0.5">To:</span>
+                            <div>
+                              <span className="font-bold text-slate-800 dark:text-slate-200">{del.assignedBeneficiary?.name || 'Beneficiary'}</span>
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">{del.assignedBeneficiary?.address || 'Beneficiary Address'}</p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="p-4">
-                      <div className="space-y-1.5">
-                        <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-[10px] font-bold">
-                          <CalendarDays className="w-3.5 h-3.5" />
-                          <span>{new Date(del.updatedAt).toLocaleDateString()}</span>
+                      </td>
+                      <td className="p-4">
+                        <div className="space-y-1.5">
+                          <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-[10px] font-bold">
+                            <CalendarDays className="w-3.5 h-3.5" />
+                            <span>{new Date(del.updatedAt).toLocaleDateString()}</span>
+                          </div>
+                          <span className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${
+                            del.status === 'COMPLETED' ? 'bg-green-500/10 text-green-500' : 'bg-rose-500/10 text-rose-500'
+                          }`}>
+                            {del.status === 'COMPLETED' ? 'Completed' : 'Interrupted'}
+                          </span>
                         </div>
-                        <span className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${
-                          del.status === 'COMPLETED' ? 'bg-green-500/10 text-green-500' : 'bg-rose-500/10 text-rose-500'
-                        }`}>
-                          {del.status === 'COMPLETED' ? 'Completed' : 'Interrupted'}
+                      </td>
+                      <td className="p-4">
+                        {del.deliveryProofImages && del.deliveryProofImages.length > 0 ? (
+                          <div className="flex items-center gap-1.5">
+                            <div className="flex -space-x-2 overflow-hidden">
+                              {del.deliveryProofImages.slice(0, 3).map((img, index) => (
+                                <img
+                                  key={index}
+                                  src={img}
+                                  alt="Proof"
+                                  className="inline-block h-7 w-7 rounded-lg ring-2 ring-white dark:ring-slate-900 object-cover cursor-pointer hover:scale-105 transition-all"
+                                  onClick={() => setActiveProofImages(del.deliveryProofImages)}
+                                />
+                              ))}
+                              {del.deliveryProofImages.length > 3 && (
+                                <div 
+                                  onClick={() => setActiveProofImages(del.deliveryProofImages)}
+                                  className="inline-flex items-center justify-center h-7 w-7 rounded-lg bg-slate-100 dark:bg-slate-800 ring-2 ring-white dark:ring-slate-900 text-[9px] font-extrabold text-slate-500 cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700"
+                                >
+                                  +{del.deliveryProofImages.length - 3}
+                                </div>
+                              )}
+                            </div>
+                            <button
+                              onClick={() => setActiveProofImages(del.deliveryProofImages)}
+                              className="p-1 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[10px] text-slate-400 italic">No proofs uploaded</span>
+                        )}
+                      </td>
+                      <td className="p-4 pr-6 text-right">
+                        <Link
+                          to={`/volunteer/deliveries/${del._id}`}
+                          className="inline-flex items-center gap-1 text-[11px] font-black text-primary-500 hover:text-primary-600 uppercase tracking-wider transition-colors"
+                        >
+                          Details
+                          <ExternalLink className="w-3 h-3" />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile View (Cards) */}
+            <div className="md:hidden space-y-4">
+              {filteredHistory.map(del => (
+                <div key={del._id} className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-4 space-y-4">
+                  {/* Top info: Status & Date */}
+                  <div className="flex items-center justify-between">
+                    <span className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${
+                      del.status === 'COMPLETED' ? 'bg-green-500/10 text-green-500' : 'bg-rose-500/10 text-rose-500'
+                    }`}>
+                      {del.status === 'COMPLETED' ? 'Completed' : 'Interrupted'}
+                    </span>
+                    <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-[10px] font-bold">
+                      <CalendarDays className="w-3.5 h-3.5" />
+                      <span>{new Date(del.updatedAt).toLocaleDateString()}</span>
+                    </div>
+                  </div>
+
+                  {/* Food details */}
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center shrink-0 border border-slate-100 dark:border-slate-800">
+                      <Package className="w-5 h-5 text-slate-400" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-black text-slate-900 dark:text-white leading-tight">{del.foodName}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-[9px] font-bold text-primary-500 bg-primary-50 dark:bg-primary-500/10 px-1.5 py-0.5 rounded uppercase">
+                          {del.category || 'Food'}
+                        </span>
+                        <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                          {del.quantity} {del.quantityUnit || 'Servings'}
                         </span>
                       </div>
-                    </td>
-                    <td className="p-4">
+                    </div>
+                  </div>
+
+                  {/* Route */}
+                  <div className="p-3 bg-slate-50/50 dark:bg-slate-800/20 rounded-xl space-y-2">
+                    <div className="flex items-start gap-2 text-[11px]">
+                      <span className="text-slate-400 font-extrabold text-[9px] uppercase tracking-wider w-8 pt-0.5">From:</span>
+                      <div>
+                        <span className="font-bold text-slate-800 dark:text-slate-200">{del.donor?.name || 'Donor'}</span>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">{del.pickupLocation?.address || 'Pickup location'}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2 text-[11px]">
+                      <span className="text-slate-400 font-extrabold text-[9px] uppercase tracking-wider w-8 pt-0.5">To:</span>
+                      <div>
+                        <span className="font-bold text-slate-800 dark:text-slate-200">{del.assignedBeneficiary?.name || 'Beneficiary'}</span>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">{del.assignedBeneficiary?.address || 'Beneficiary Address'}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Proof and Actions */}
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/50">
+                    <div>
                       {del.deliveryProofImages && del.deliveryProofImages.length > 0 ? (
                         <div className="flex items-center gap-1.5">
-                          <div className="flex -space-x-2 overflow-hidden">
+                          <div className="flex -space-x-1.5 overflow-hidden">
                             {del.deliveryProofImages.slice(0, 3).map((img, index) => (
                               <img
                                 key={index}
                                 src={img}
                                 alt="Proof"
-                                className="inline-block h-7 w-7 rounded-lg ring-2 ring-white dark:ring-slate-900 object-cover cursor-pointer hover:scale-105 transition-all"
+                                className="inline-block h-6 w-6 rounded-lg ring-2 ring-white dark:ring-slate-900 object-cover cursor-pointer hover:scale-105 transition-all"
                                 onClick={() => setActiveProofImages(del.deliveryProofImages)}
                               />
                             ))}
-                            {del.deliveryProofImages.length > 3 && (
-                              <div 
-                                onClick={() => setActiveProofImages(del.deliveryProofImages)}
-                                className="inline-flex items-center justify-center h-7 w-7 rounded-lg bg-slate-100 dark:bg-slate-800 ring-2 ring-white dark:ring-slate-900 text-[9px] font-extrabold text-slate-500 cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700"
-                              >
-                                +{del.deliveryProofImages.length - 3}
-                              </div>
-                            )}
                           </div>
                           <button
                             onClick={() => setActiveProofImages(del.deliveryProofImages)}
-                            className="p-1 hover:bg-slate-55 dark:hover:bg-slate-800 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"
+                            className="text-[10px] font-black text-slate-500 hover:text-slate-700 transition-colors uppercase tracking-wider"
                           >
-                            <Eye className="w-4 h-4" />
+                            View ({del.deliveryProofImages.length})
                           </button>
                         </div>
                       ) : (
-                        <span className="text-[10px] text-slate-400 italic">No proofs uploaded</span>
+                        <span className="text-[10px] text-slate-400 italic">No proofs</span>
                       )}
-                    </td>
-                    <td className="p-4 pr-6 text-right">
-                      <Link
-                        to={`/volunteer/deliveries/${del._id}`}
-                        className="inline-flex items-center gap-1 text-[11px] font-black text-primary-500 hover:text-primary-600 uppercase tracking-wider transition-colors"
-                      >
-                        Details
-                        <ExternalLink className="w-3 h-3" />
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+
+                    <Link
+                      to={`/volunteer/deliveries/${del._id}`}
+                      className="inline-flex items-center gap-1 text-[11px] font-black text-primary-500 hover:text-primary-600 uppercase tracking-wider transition-colors"
+                    >
+                      Details
+                      <ExternalLink className="w-3 h-3" />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

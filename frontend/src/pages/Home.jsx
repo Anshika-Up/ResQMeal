@@ -111,19 +111,19 @@ const Home = () => {
       <Navbar />
 
       {/* --- HERO SECTION WITH BG IMAGE --- */}
-      <section className="relative w-full min-h-[70vh] md:min-h-[85vh] flex items-center justify-center overflow-hidden bg-slate-50 dark:bg-slate-950 transition-colors duration-300">
+      <section className="relative w-full min-h-[75vh] md:min-h-[85vh] flex items-center justify-center overflow-hidden bg-slate-900 transition-colors duration-300">
         
         {/* Background Image aligned to the right side */}
         <img 
           src="/herosection_image.png" 
           alt="Food Rescue Background" 
-          className="absolute inset-0 w-full h-full object-cover object-center md:object-right select-none z-0 opacity-100 dark:opacity-95" 
+          className="absolute inset-0 w-full h-full object-cover object-center md:object-right select-none z-0 opacity-80 md:opacity-95" 
         />
-        {/* Gradient Overlay for blending into the background on the left */}
-        <div className="absolute inset-0 bg-transparent dark:bg-gradient-to-r dark:from-slate-950/60 dark:via-slate-950/20 dark:to-transparent z-10"></div>
-
+        {/* Gradient Overlay for blending and text readability (dark backdrop on both themes for high contrast) */}
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/85 to-slate-950/60 md:bg-gradient-to-r md:from-slate-950/95 md:via-slate-950/70 md:to-transparent z-10"></div>
+ 
         {/* Content Container (overlay text on top) */}
-        <div className="relative z-20 max-w-7xl mx-auto px-6 py-20 grid md:grid-cols-12 gap-12 w-full items-center">
+        <div className="relative z-20 max-w-7xl mx-auto px-6 py-16 md:py-24 grid md:grid-cols-12 gap-12 w-full items-center">
           <div className="md:col-span-8 lg:col-span-7 flex flex-col gap-6 text-left">
             <div className="inline-flex items-center gap-2 bg-primary-500/10 border border-primary-900/30 text-primary-400 px-3.5 py-1.5 rounded-full text-xs font-semibold w-fit">
               <Heart className="w-3.5 h-3.5 fill-primary-500 text-primary-500" />

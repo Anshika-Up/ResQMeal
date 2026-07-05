@@ -131,92 +131,172 @@ const DonationHistory = () => {
             <p className="text-slate-500 dark:text-slate-400 font-medium">Completed and cancelled donations will appear here.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 text-[11px] font-black uppercase tracking-wider">
-                  <th className="p-4 pl-6">Donation Item</th>
-                  <th className="p-4">Donor & Beneficiary</th>
-                  <th className="p-4">Delivery Timeline</th>
-                  <th className="p-4 text-center pr-6">Final Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
-                {filteredHistory.map((d) => (
-                  <tr key={d._id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
-                    <td className="p-4 pl-6">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0">
-                          {d.images && d.images[0] ? (
-                            <img src={d.images[0]} alt="" className="w-full h-full object-cover" />
-                          ) : (
-                            <Package className="w-5 h-5 m-2.5 text-slate-400" />
+          <div className="space-y-4">
+            {/* Desktop View (Table) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 text-[11px] font-black uppercase tracking-wider">
+                    <th className="p-4 pl-6">Donation Item</th>
+                    <th className="p-4">Donor & Beneficiary</th>
+                    <th className="p-4">Delivery Timeline</th>
+                    <th className="p-4 text-center pr-6">Final Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/50">
+                  {filteredHistory.map((d) => (
+                    <tr key={d._id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
+                      <td className="p-4 pl-6">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0">
+                            {d.images && d.images[0] ? (
+                              <img src={d.images[0]} alt="" className="w-full h-full object-cover" />
+                            ) : (
+                              <Package className="w-5 h-5 m-2.5 text-slate-400" />
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-slate-900 dark:text-white">{d.foodName}</p>
+                            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5">{d.quantity}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-4">
+                        <div className="space-y-1">
+                          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            <span className="text-slate-400">From:</span> {d.donor?.name || 'Anonymous'}
+                          </p>
+                          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            <span className="text-slate-400">To:</span> {d.assignedBeneficiary?.name || 'Unknown Shelter'}
+                          </p>
+                        </div>
+                      </td>
+                      <td className="p-4">
+                        <div className="space-y-1">
+                          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                            <CalendarDays className="w-3.5 h-3.5 text-slate-400" />
+                            {new Date(d.createdAt).toLocaleDateString()}
+                          </p>
+                          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                            <Clock className="w-3.5 h-3.5 text-slate-400" />
+                            {new Date(d.updatedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                          </p>
+                        </div>
+                      </td>
+                      <td className="p-4 text-center pr-6">
+                        <div className="flex flex-col items-end gap-2">
+                          {getStatusBadge(d.status)}
+                          {d.status === 'CANCELLED' && (
+                            <button 
+                              onClick={() => {
+                                setReportTarget({ user: d.donor?._id, name: d.donor?.name || 'Anonymous', donationId: d._id });
+                                setShowReportModal(true);
+                              }}
+                              className="text-[10px] font-bold text-rose-500 hover:text-rose-600 flex items-center gap-1 uppercase tracking-wider transition-colors"
+                            >
+                              <AlertTriangle className="w-3 h-3" /> Report Donor
+                            </button>
+                          )}
+                          {d.status === 'INTERRUPTED' && !d.cancellationReviewed && (
+                            <button 
+                              onClick={() => {
+                                setSelectedInterruption(d);
+                                setShowReviewModal(true);
+                              }}
+                              className="px-2.5 py-1 text-[10px] font-black bg-amber-500 hover:bg-amber-600 text-white rounded-lg uppercase tracking-wider transition-colors shadow-sm"
+                            >
+                              Review Interruption
+                            </button>
+                          )}
+                          {d.status === 'INTERRUPTED' && d.cancellationReviewed && (
+                            <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 italic">
+                              Reviewed: {d.cancellationReviewDecision}
+                            </span>
                           )}
                         </div>
-                        <div>
-                          <p className="text-sm font-bold text-slate-900 dark:text-white">{d.foodName}</p>
-                          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5">{d.quantity}</p>
-                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile View (Cards) */}
+            <div className="md:hidden p-4 space-y-4">
+              {filteredHistory.map((d) => (
+                <div key={d._id} className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-4 space-y-4 shadow-sm">
+                  {/* Item Image & Description */}
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0">
+                      {d.images && d.images[0] ? (
+                        <img src={d.images[0]} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        <Package className="w-6 h-6 m-3 text-slate-400" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-slate-900 dark:text-white leading-tight">{d.foodName}</p>
+                      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5">{d.quantity}</p>
+                    </div>
+                  </div>
+
+                  {/* Route details */}
+                  <div className="p-3 bg-slate-50/50 dark:bg-slate-800/20 rounded-xl space-y-1.5">
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      <span className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">From:</span> {d.donor?.name || 'Anonymous'}
+                    </p>
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      <span className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">To:</span> {d.assignedBeneficiary?.name || 'Unknown Shelter'}
+                    </p>
+                  </div>
+
+                  {/* Timeline & Status */}
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/50">
+                    <div className="space-y-1 text-slate-500 dark:text-slate-400 text-[10px] font-semibold">
+                      <div className="flex items-center gap-1.5">
+                        <CalendarDays className="w-3.5 h-3.5" />
+                        <span>{new Date(d.createdAt).toLocaleDateString()}</span>
                       </div>
-                    </td>
-                    <td className="p-4">
-                      <div className="space-y-1">
-                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          <span className="text-slate-400">From:</span> {d.donor?.name || 'Anonymous'}
-                        </p>
-                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          <span className="text-slate-400">To:</span> {d.assignedBeneficiary?.name || 'Unknown Shelter'}
-                        </p>
+                      <div className="flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>{new Date(d.updatedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
                       </div>
-                    </td>
-                    <td className="p-4">
-                      <div className="space-y-1">
-                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                          <CalendarDays className="w-3.5 h-3.5 text-slate-400" />
-                          {new Date(d.createdAt).toLocaleDateString()}
-                        </p>
-                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
-                          {new Date(d.updatedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                        </p>
-                      </div>
-                    </td>
-                    <td className="p-4 text-center pr-6">
-                      <div className="flex flex-col items-end gap-2">
-                        {getStatusBadge(d.status)}
-                        {d.status === 'CANCELLED' && (
-                          <button 
-                            onClick={() => {
-                              setReportTarget({ user: d.donor?._id, name: d.donor?.name || 'Anonymous', donationId: d._id });
-                              setShowReportModal(true);
-                            }}
-                            className="text-[10px] font-bold text-rose-500 hover:text-rose-600 flex items-center gap-1 uppercase tracking-wider transition-colors"
-                          >
-                            <AlertTriangle className="w-3 h-3" /> Report Donor
-                          </button>
-                        )}
-                        {d.status === 'INTERRUPTED' && !d.cancellationReviewed && (
-                          <button 
-                            onClick={() => {
-                              setSelectedInterruption(d);
-                              setShowReviewModal(true);
-                            }}
-                            className="px-2.5 py-1 text-[10px] font-black bg-amber-500 hover:bg-amber-600 text-white rounded-lg uppercase tracking-wider transition-colors shadow-sm"
-                          >
-                            Review Interruption
-                          </button>
-                        )}
-                        {d.status === 'INTERRUPTED' && d.cancellationReviewed && (
-                          <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 italic">
-                            Reviewed: {d.cancellationReviewDecision}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+
+                    <div className="flex flex-col items-end gap-1.5">
+                      {getStatusBadge(d.status)}
+                      {d.status === 'CANCELLED' && (
+                        <button 
+                          onClick={() => {
+                            setReportTarget({ user: d.donor?._id, name: d.donor?.name || 'Anonymous', donationId: d._id });
+                            setShowReportModal(true);
+                          }}
+                          className="text-[9px] font-bold text-rose-500 hover:text-rose-600 flex items-center gap-1 uppercase tracking-wider"
+                        >
+                          <AlertTriangle className="w-3 h-3" /> Report Donor
+                        </button>
+                      )}
+                      {d.status === 'INTERRUPTED' && !d.cancellationReviewed && (
+                        <button 
+                          onClick={() => {
+                            setSelectedInterruption(d);
+                            setShowReviewModal(true);
+                          }}
+                          className="px-2.5 py-1 text-[9px] font-black bg-amber-500 hover:bg-amber-600 text-white rounded-lg uppercase tracking-wider transition-colors shadow-sm"
+                        >
+                          Review Interruption
+                        </button>
+                      )}
+                      {d.status === 'INTERRUPTED' && d.cancellationReviewed && (
+                        <span className="text-[9px] font-black text-slate-500 dark:text-slate-400 italic">
+                          Reviewed: {d.cancellationReviewDecision}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
