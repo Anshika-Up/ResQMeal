@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import useAuth from '../../../hooks/useAuth';
 
-const ActiveDonations = ({ donations, loading, fetchDonations }) => {
+const ActiveDonations = ({ donations, loading, fetchDonations, setActiveTab }) => {
   const { user } = useAuth();
   
   // Modal states
@@ -224,7 +224,7 @@ const ActiveDonations = ({ donations, loading, fetchDonations }) => {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => toast('Live tracking map coming soon in Analytics phase!')}
+                    onClick={() => setActiveTab('livemap')}
                     className="w-full py-2.5 px-4 rounded-xl font-bold text-sm bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
                   >
                     View Live Tracking

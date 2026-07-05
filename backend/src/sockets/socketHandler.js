@@ -31,6 +31,9 @@ const handleSocketConnection = (io, socket) => {
       socket.join(`user_room_${user._id}`);
       socket.join(`${user.role}_room_${user._id}`);
       socket.join(`role_${user.role}`);
+      if (user.role === 'ngo_admin') {
+        socket.join(`ngo_room_${user._id}`);
+      }
 
       console.log(`Socket ${socket.id} joined rooms: user_room_${user._id}, ${user.role}_room_${user._id}`);
     } catch (error) {

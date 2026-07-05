@@ -9,17 +9,30 @@ import {
   Save,
   Building,
   ShieldCheck,
-  CheckCircle2
+  CheckCircle2,
+  AlertTriangle,
+  AlertCircle,
+  XCircle,
+  Trash2,
+  UploadCloud,
+  FileText,
+  X,
+  Image as ImageIcon
 } from 'lucide-react';
 import useAuth from '../../../hooks/useAuth';
+import useSocket from '../../../hooks/useSocket';
 
 const ProfileSettings = () => {
   const { user, setUser } = useAuth();
+  const socket = useSocket();
   const [loading, setLoading] = useState(true);
   const [savingUser, setSavingUser] = useState(false);
   const [savingNgo, setSavingNgo] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [detectingLocation, setDetectingLocation] = useState(false);
+
+  const [newDocs, setNewDocs] = useState([]);
+  const [verificationStatus, setVerificationStatus] = useState('PENDING');
 
   // User Profile State
   const [userForm, setUserForm] = useState({
@@ -34,7 +47,8 @@ const ProfileSettings = () => {
     serviceRadiusKm: 10,
     isAcceptingDonations: true,
     latitude: '',
-    longitude: ''
+    longitude: '',
+    registrationDocuments: []
   });
 
   // Password State
@@ -44,13 +58,32 @@ const ProfileSettings = () => {
     confirmPassword: ''
   });
 
+  const fetchProfileSilently = async () => {
+    try {
+      const res = await axios.get('/api/ngos/profile');
+      const profileInfo = res.data;
+      if (profileInfo) {
+        setNgoForm({
+          ngoName: profileInfo.ngoName || '',
+          address: profileInfo.address || '',
+          serviceRadiusKm: profileInfo.serviceRadiusKm || 10,
+          isAcceptingDonations: profileInfo.isAcceptingDonations !== false,
+          latitude: profileInfo.location?.coordinates[1] || '',
+          longitude: profileInfo.location?.coordinates[0] || '',
+          registrationDocuments: profileInfo.registrationDocuments || []
+        });
+        setVerificationStatus(profileInfo.status || 'PENDING');
+      }
+    } catch (error) {
+      console.error('Failed to fetch NGO profile silently', error);
+    }
+  };
+
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const res = await axios.get('/api/ngos'); // Getting all NGOs, we just need ours
-        // Alternatively, the backend doesn't have a GET /api/ngos/profile specifically returning just the profile object?
-        // Wait, GET /api/ngos returns an array of NGOs. 
-        const profileInfo = res.data.find(n => n.user._id === user._id);
+        const res = await axios.get('/api/ngos/profile');
+        const profileInfo = res.data;
         if (profileInfo) {
           setNgoForm({
             ngoName: profileInfo.ngoName || '',
@@ -58,8 +91,10 @@ const ProfileSettings = () => {
             serviceRadiusKm: profileInfo.serviceRadiusKm || 10,
             isAcceptingDonations: profileInfo.isAcceptingDonations !== false,
             latitude: profileInfo.location?.coordinates[1] || '',
-            longitude: profileInfo.location?.coordinates[0] || ''
+            longitude: profileInfo.location?.coordinates[0] || '',
+            registrationDocuments: profileInfo.registrationDocuments || []
           });
+          setVerificationStatus(profileInfo.status || 'PENDING');
         }
       } catch (error) {
         console.error('Failed to fetch NGO profile', error);
@@ -69,6 +104,20 @@ const ProfileSettings = () => {
     };
     fetchProfile();
   }, [user]);
+
+  useEffect(() => {
+    if (socket) {
+      const handleMutation = (data) => {
+        if (data.entity === 'NGO') {
+          fetchProfileSilently();
+        }
+      };
+      socket.on('DATABASE_MUTATION', handleMutation);
+      return () => {
+        socket.off('DATABASE_MUTATION', handleMutation);
+      };
+    }
+  }, [socket]);
 
   const detectLocation = () => {
     setDetectingLocation(true);
@@ -114,7 +163,40 @@ const ProfileSettings = () => {
     e.preventDefault();
     setSavingNgo(true);
     try {
-      await axios.put('/api/ngos/profile', ngoForm);
+      const formData = new FormData();
+      formData.append('ngoName', ngoForm.ngoName);
+      formData.append('address', ngoForm.address);
+      formData.append('serviceRadiusKm', ngoForm.serviceRadiusKm);
+      formData.append('isAcceptingDonations', ngoForm.isAcceptingDonations);
+      formData.append('latitude', ngoForm.latitude);
+      formData.append('longitude', ngoForm.longitude);
+      
+      // Append list of remaining document URLs
+      formData.append('remainingDocuments', JSON.stringify(ngoForm.registrationDocuments));
+
+      // Append newly queued document files
+      newDocs.forEach(file => {
+        formData.append('documents', file);
+      });
+
+      const res = await axios.put('/api/ngos/profile', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      const updatedProfile = res.data;
+      setNgoForm({
+        ngoName: updatedProfile.ngoName || '',
+        address: updatedProfile.address || '',
+        serviceRadiusKm: updatedProfile.serviceRadiusKm || 10,
+        isAcceptingDonations: updatedProfile.isAcceptingDonations !== false,
+        latitude: updatedProfile.location?.coordinates[1] || '',
+        longitude: updatedProfile.location?.coordinates[0] || '',
+        registrationDocuments: updatedProfile.registrationDocuments || []
+      });
+      setVerificationStatus(updatedProfile.status || 'PENDING');
+      setNewDocs([]); // Reset local file upload queue
       toast.success('NGO Operations profile updated!');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Update failed');
@@ -220,7 +302,126 @@ const ProfileSettings = () => {
               </label>
             </div>
 
-            <button type="submit" disabled={savingNgo} className="w-full py-3 rounded-xl font-bold text-white bg-primary-500 hover:bg-primary-600 disabled:opacity-50 transition-colors flex items-center justify-center gap-2 mt-2">
+            {/* Verification Documents */}
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-850 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">Verification Documents</label>
+                <p className="text-[10px] text-slate-400 font-semibold mt-0.5">Upload registration certificates, tax IDs, or permits (PDF or images, max 5MB)</p>
+              </div>
+
+              {/* Status Alert Banner */}
+              {(!ngoForm.registrationDocuments || ngoForm.registrationDocuments.length === 0) ? (
+                <div className="p-3.5 bg-rose-50 dark:bg-rose-900/10 border border-rose-100 dark:border-rose-950/20 text-rose-600 dark:text-rose-450 rounded-xl text-xs flex gap-2.5 items-start">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
+                  <div>
+                    <p className="font-bold">Verification Pending</p>
+                    <p className="font-semibold text-[11px] mt-0.5">Please upload at least one verification document so our administrators can verify your NGO profile.</p>
+                  </div>
+                </div>
+              ) : verificationStatus === 'PENDING' ? (
+                <div className="p-3.5 bg-amber-55 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-950/20 text-amber-600 dark:text-amber-500 rounded-xl text-xs flex gap-2.5 items-start">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
+                  <div>
+                    <p className="font-bold">Awaiting Review</p>
+                    <p className="font-semibold text-[11px] mt-0.5">Your documents have been submitted. Our administrators are currently reviewing your registration request.</p>
+                  </div>
+                </div>
+              ) : verificationStatus === 'REJECTED' ? (
+                <div className="p-3.5 bg-rose-50 dark:bg-rose-900/10 border border-rose-100 dark:border-rose-950/20 text-rose-600 dark:text-rose-450 rounded-xl text-xs flex gap-2.5 items-start">
+                  <XCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
+                  <div>
+                    <p className="font-bold">Verification Rejected</p>
+                    <p className="font-semibold text-[11px] mt-0.5">Your application was rejected. Please re-upload valid credentials and save again to re-submit.</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3.5 bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-950/20 text-emerald-600 dark:text-emerald-400 rounded-xl text-xs flex gap-2.5 items-start">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-500" />
+                  <div>
+                    <p className="font-bold">Verified Account</p>
+                    <p className="font-semibold text-[11px] mt-0.5">Your profile is fully verified. Thank you for partnering with ResQMeal!</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Current Documents List */}
+              {ngoForm.registrationDocuments?.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-wide">Submitted Documents</h4>
+                  <div className="grid grid-cols-1 gap-2">
+                    {ngoForm.registrationDocuments.map((doc, idx) => {
+                      const isPdf = doc.toLowerCase().endsWith('.pdf') || doc.includes('/raw/upload/');
+                      return (
+                        <div key={idx} className="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200/50 dark:border-slate-700/50">
+                          <a href={doc} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-xs font-semibold text-primary-500 hover:underline truncate max-w-[80%]">
+                            {isPdf ? <FileText className="w-4 h-4 text-rose-500 shrink-0" /> : <ImageIcon className="w-4 h-4 text-blue-500 shrink-0" />}
+                            <span className="truncate">Document #{idx + 1}</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const remaining = ngoForm.registrationDocuments.filter((_, i) => i !== idx);
+                              setNgoForm({ ...ngoForm, registrationDocuments: remaining });
+                            }}
+                            className="p-1 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                            title="Remove document"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Selected Files to Upload */}
+              {newDocs.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-wide">Queue to Upload</h4>
+                  <div className="space-y-1.5">
+                    {newDocs.map((file, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-2 bg-primary-500/5 border border-primary-500/10 rounded-xl text-xs">
+                        <span className="font-semibold text-slate-700 dark:text-slate-300 truncate max-w-[85%]">{file.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updatedList = newDocs.filter((_, i) => i !== idx);
+                            setNewDocs(updatedList);
+                          }}
+                          className="p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* File input trigger */}
+              <div className="flex items-center justify-center w-full">
+                <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-slate-200 dark:border-slate-800 border-dashed rounded-xl cursor-pointer bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                  <div className="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
+                    <UploadCloud className="w-6 h-6 text-slate-400 mb-1.5 animate-pulse" />
+                    <p className="text-[11px] font-bold text-slate-500"><span className="text-primary-500">Click to upload</span> or drag and drop</p>
+                  </div>
+                  <input
+                    type="file"
+                    multiple
+                    accept=".pdf,image/*"
+                    onChange={(e) => {
+                      if (e.target.files) {
+                        setNewDocs(prev => [...prev, ...Array.from(e.target.files)]);
+                      }
+                    }}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <button type="submit" disabled={savingNgo} className="w-full py-3 rounded-xl font-bold text-white bg-primary-500 hover:bg-primary-600 disabled:opacity-50 transition-colors flex items-center justify-center gap-2 mt-4">
               {savingNgo ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <Save className="w-4 h-4" />}
               Save Operations
             </button>

@@ -4,9 +4,11 @@ import {
   Building2, Search, MapPin, Phone, Mail, FileText, Users, HeartHandshake, UtensilsCrossed, AlertCircle, Eye, X, Image as ImageIcon, ChevronRight
 } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
+import useSocket from '../../hooks/useSocket';
 
 const RegisteredNGOs = () => {
   const { user } = useAuth();
+  const socket = useSocket();
   const [ngos, setNgos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -16,6 +18,29 @@ const RegisteredNGOs = () => {
   useEffect(() => {
     fetchRegisteredNGOs();
   }, []);
+
+  useEffect(() => {
+    if (socket) {
+      const handleMutation = (data) => {
+        if (data.entity === 'NGO') {
+          fetchRegisteredNGOsSilently();
+        }
+      };
+      socket.on('DATABASE_MUTATION', handleMutation);
+      return () => {
+        socket.off('DATABASE_MUTATION', handleMutation);
+      };
+    }
+  }, [socket]);
+
+  const fetchRegisteredNGOsSilently = async () => {
+    try {
+      const { data } = await axios.get('/api/admin/ngos/registered');
+      setNgos(data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const fetchRegisteredNGOs = async () => {
     try {

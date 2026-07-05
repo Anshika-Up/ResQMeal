@@ -4,9 +4,11 @@ import {
   Building2, CheckCircle2, XCircle, MapPin, Phone, Mail, FileText, AlertCircle, Eye, X, Image as ImageIcon, ChevronRight
 } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
+import useSocket from '../../hooks/useSocket';
 
 const NGOVerification = () => {
   const { user } = useAuth();
+  const socket = useSocket();
   const [pendingNGOs, setPendingNGOs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -16,6 +18,30 @@ const NGOVerification = () => {
   useEffect(() => {
     fetchPendingNGOs();
   }, []);
+
+  useEffect(() => {
+    if (socket) {
+      const handleMutation = (data) => {
+        if (data.entity === 'NGO') {
+          // Silent refresh
+          fetchPendingNGOsSilently();
+        }
+      };
+      socket.on('DATABASE_MUTATION', handleMutation);
+      return () => {
+        socket.off('DATABASE_MUTATION', handleMutation);
+      };
+    }
+  }, [socket]);
+
+  const fetchPendingNGOsSilently = async () => {
+    try {
+      const { data } = await axios.get('/api/admin/ngos/pending');
+      setPendingNGOs(data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const fetchPendingNGOs = async () => {
     try {
@@ -254,18 +280,32 @@ const NGOVerification = () => {
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                    {selectedNGO.registrationDocuments.map((doc, idx) => (
-                      <a 
-                        key={idx}
-                        href={doc}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group relative aspect-video rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:ring-2 hover:ring-primary-500 transition-all"
-                      >
-                        <ImageIcon className="w-8 h-8 text-slate-400 group-hover:scale-110 transition-transform" />
-                        <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/10 transition-colors"></div>
-                      </a>
-                    ))}
+                    {selectedNGO.registrationDocuments.map((doc, idx) => {
+                      const isPdf = doc.toLowerCase().endsWith('.pdf') || doc.includes('/raw/upload/');
+                      return (
+                        <a 
+                          key={idx}
+                          href={doc}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group relative aspect-video rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:ring-2 hover:ring-primary-500 transition-all"
+                        >
+                          {isPdf ? (
+                            <div className="flex flex-col items-center gap-1 p-2 text-center text-rose-500">
+                              <FileText className="w-8 h-8" />
+                              <span className="text-[9px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">PDF Document</span>
+                            </div>
+                          ) : (
+                            <img 
+                              src={doc} 
+                              alt={`Document ${idx + 1}`} 
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" 
+                            />
+                          )}
+                          <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/10 transition-colors"></div>
+                        </a>
+                      );
+                    })}
                   </div>
                 )}
               </div>

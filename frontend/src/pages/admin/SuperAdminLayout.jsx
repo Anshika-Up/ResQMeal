@@ -22,6 +22,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
+import useSocket from '../../hooks/useSocket';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 
@@ -46,9 +47,38 @@ const SuperAdminLayout = () => {
     }
   }, [isDark]);
 
+  const socket = useSocket();
+
   useEffect(() => {
     fetchNotifications();
   }, []);
+
+  useEffect(() => {
+    if (socket) {
+      const handleNewNotification = (data) => {
+        toast((t) => (
+          <div className="flex flex-col gap-0.5">
+            <p className="font-bold text-xs text-slate-800 dark:text-slate-200">{data.title}</p>
+            <p className="text-[10px] text-slate-500 font-semibold">{data.message}</p>
+          </div>
+        ), { icon: '🔔', duration: 4000 });
+        
+        fetchNotifications();
+      };
+
+      const handleMutation = () => {
+        fetchNotifications();
+      };
+
+      socket.on('NEW_NOTIFICATION_ALERT', handleNewNotification);
+      socket.on('DATABASE_MUTATION', handleMutation);
+
+      return () => {
+        socket.off('NEW_NOTIFICATION_ALERT', handleNewNotification);
+        socket.off('DATABASE_MUTATION', handleMutation);
+      };
+    }
+  }, [socket]);
 
   const fetchNotifications = async () => {
     try {

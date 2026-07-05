@@ -75,6 +75,70 @@ const register = async (req, res, next) => {
           coordinates: [parseFloat(longitude), parseFloat(latitude)]
         }
       });
+
+      // Send real-time notification to Super Admin immediately
+      if (req.io) {
+        req.io.emit('DATABASE_MUTATION', { entity: 'NGO', action: 'REGISTER' });
+        
+        try {
+          const Notification = require('../models/Notification');
+          const superAdmins = await User.find({ role: 'super_admin' });
+          const notifications = superAdmins.map(admin => ({
+            recipient: admin._id,
+            title: '🏢 New NGO Registered',
+            message: `A new NGO "${ngoName}" has registered and is awaiting verification.`,
+            type: 'NGO_REGISTRATION',
+            link: '/admin/ngo-verification'
+          }));
+          if (notifications.length > 0) {
+            await Notification.insertMany(notifications);
+            req.io.to('role_super_admin').emit('NEW_NOTIFICATION_ALERT', {
+              title: '🏢 New NGO Registered',
+              message: `A new NGO "${ngoName}" has registered and is awaiting verification.`,
+              type: 'NGO_REGISTRATION',
+              link: '/admin/ngo-verification'
+            });
+
+            // Dispatch HTML email notifications to all Super Admins
+            for (const admin of superAdmins) {
+              await sendEmail({
+                to: admin.email,
+                subject: `🏢 New NGO Registration Awaiting Verification: ${ngoName}`,
+                html: `
+                  <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: auto; border: 1px solid #eee; padding: 20px; border-radius: 10px;">
+                    <div style="text-align: center; border-bottom: 2px solid #22c55e; padding-bottom: 15px;">
+                      <h2 style="color: #22c55e; margin: 0;">ResQMeal Platform Verification</h2>
+                    </div>
+                    <div style="padding-top: 20px;">
+                      <p>Hello <strong>${admin.name}</strong>,</p>
+                      <p>A new NGO, <strong>"${ngoName}"</strong>, has registered on the ResQMeal platform and is currently awaiting account verification.</p>
+                      
+                      <div style="background-color: #f9f9f9; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #f97316;">
+                        <h4 style="margin: 0 0 10px 0; color: #f97316;">NGO Application Details</h4>
+                        <p style="margin: 5px 0;"><strong>NGO Name:</strong> ${ngoName}</p>
+                        <p style="margin: 5px 0;"><strong>Registration Number:</strong> ${registrationNumber}</p>
+                        <p style="margin: 5px 0;"><strong>Address:</strong> ${address}</p>
+                        <p style="margin: 5px 0;"><strong>Admin Email:</strong> ${user.email}</p>
+                      </div>
+
+                      <p>Please log in to your Super Admin dashboard to review their registration documents and verify their account.</p>
+                      
+                      <div style="text-align: center; margin: 30px 0;">
+                        <a href="http://localhost:3000/admin/ngo-verification" style="background-color: #22c55e; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Go to Verification Panel</a>
+                      </div>
+                    </div>
+                    <div style="border-top: 1px solid #eee; padding-top: 15px; text-align: center; font-size: 11px; color: #999;">
+                      <p>This is an automated notification from ResQMeal. Please do not reply directly to this email.</p>
+                    </div>
+                  </div>
+                `
+              }).catch(err => console.error(`[Email Alert] Failed to send registration email to admin "${admin.email}":`, err.message));
+            }
+          }
+        } catch (err) {
+          console.error('[NGO Registration Notification] Failed to notify super admins:', err.message);
+        }
+      }
     } else if (role === 'volunteer') {
       const { assignedNGO, vehicleType, address, age, availability, motivation } = additionalInfo;
       if (!assignedNGO) {
@@ -112,6 +176,51 @@ const register = async (req, res, next) => {
         motivation,
         identityProofUrl
       });
+
+      // Send email notification to NGO Admin
+      try {
+        const ngoAdmin = await User.findById(assignedNGO);
+        if (ngoAdmin && ngoAdmin.email) {
+          const ngoProfile = await NGOProfile.findOne({ user: assignedNGO });
+          const ngoName = ngoProfile ? ngoProfile.ngoName : 'your NGO';
+
+          await sendEmail({
+            to: ngoAdmin.email,
+            subject: '🙋 New Volunteer Application Awaiting Review',
+            html: `
+              <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: auto; border: 1px solid #eee; padding: 20px; border-radius: 10px;">
+                <div style="text-align: center; border-bottom: 2px solid #3b82f6; padding-bottom: 15px;">
+                  <h2 style="color: #3b82f6; margin: 0;">New Volunteer Application</h2>
+                </div>
+                <div style="padding-top: 20px;">
+                  <p>Hello <strong>${ngoAdmin.name}</strong>,</p>
+                  <p>A new volunteer has registered to join your organization fleet, <strong>"${ngoName}"</strong>, on the ResQMeal platform and is currently awaiting your review and approval.</p>
+                  
+                  <div style="background-color: #f9f9f9; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #3b82f6;">
+                    <h4 style="margin: 0 0 10px 0; color: #3b82f6;">Volunteer Applicant Details</h4>
+                    <p style="margin: 5px 0;"><strong>Name:</strong> ${user.name}</p>
+                    <p style="margin: 5px 0;"><strong>Email:</strong> ${user.email}</p>
+                    <p style="margin: 5px 0;"><strong>Age:</strong> ${age}</p>
+                    <p style="margin: 5px 0;"><strong>Vehicle Type:</strong> ${vehicleType || 'motorcycle'}</p>
+                    <p style="margin: 5px 0;"><strong>Availability:</strong> ${availability || 'Flexible'}</p>
+                  </div>
+
+                  <p>Please log in to your NGO dashboard and navigate to the "Volunteers" tab to view their application, inspect identity proofs, and approve/reject them.</p>
+                  
+                  <div style="text-align: center; margin: 30px 0;">
+                    <a href="http://localhost:3000/ngo" style="background-color: #3b82f6; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Go to NGO Dashboard</a>
+                  </div>
+                </div>
+                <div style="border-top: 1px solid #eee; padding-top: 15px; text-align: center; font-size: 11px; color: #999;">
+                  <p>This is an automated notification from ResQMeal. Please do not reply directly to this email.</p>
+                </div>
+              </div>
+            `
+          });
+        }
+      } catch (emailErr) {
+        console.error('[Volunteer Email Alert] Failed to send email alert to NGO Admin:', emailErr.message);
+      }
     }
 
     res.status(201).json({

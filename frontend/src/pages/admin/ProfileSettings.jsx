@@ -40,7 +40,7 @@ const ProfileSettings = () => {
     mealsRescued: 0
   });
 
-  const loginActivity = user?.loginActivity || [];
+  const loginActivity = (user?.loginActivity || []).slice(0, 5);
 
   // Compute Member Since
   const memberSince = user?.createdAt ? new Date(user.createdAt).getFullYear() : new Date().getFullYear();

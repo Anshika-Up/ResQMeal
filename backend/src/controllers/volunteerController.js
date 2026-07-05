@@ -1,4 +1,5 @@
 const VolunteerProfile = require('../models/VolunteerProfile');
+const NGOProfile = require('../models/NGOProfile');
 const Donation = require('../models/Donation');
 const { cloudinary } = require('../config/cloudinary');
 
@@ -120,7 +121,19 @@ const getVolunteerDeliveries = async (req, res, next) => {
       .populate('donor', 'name phoneNumber')
       .populate('assignedNGO', 'name phoneNumber')
       .populate('assignedBeneficiary')
-      .sort({ updatedAt: -1 });
+      .sort({ updatedAt: -1 })
+      .lean();
+
+    // Attach coordinates/address from NGOProfile to assignedNGO object
+    for (let delivery of deliveries) {
+      if (delivery.assignedNGO) {
+        const ngoProfile = await NGOProfile.findOne({ user: delivery.assignedNGO._id }).lean();
+        if (ngoProfile) {
+          delivery.assignedNGO.address = ngoProfile.address;
+          delivery.assignedNGO.location = ngoProfile.location;
+        }
+      }
+    }
 
     res.json(deliveries);
   } catch (error) {

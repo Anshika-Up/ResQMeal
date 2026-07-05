@@ -16,12 +16,12 @@ const sendEmail = require('../utils/sendEmail');
 const getDashboardStats = async (req, res, next) => {
   try {
     // 1. Get user counts by role
-    const totalNGOs = await User.countDocuments({ role: 'ngo_admin' });
+    const totalNGOs = await NGOProfile.countDocuments({ status: 'VERIFIED' });
     const totalDonors = await User.countDocuments({ role: 'donor' });
     const totalVolunteers = await User.countDocuments({ role: 'volunteer' });
 
-    // 2. Pending NGOs (NGOProfiles where isVerified is false)
-    const pendingNGOs = await NGOProfile.countDocuments({ isVerified: false });
+    // 2. Pending NGOs (NGOProfiles where status is PENDING)
+    const pendingNGOs = await NGOProfile.countDocuments({ status: 'PENDING' });
 
     // 3. Total Donations and Completed Deliveries
     const totalDonations = await Donation.countDocuments();
@@ -125,25 +125,97 @@ const verifyNGO = async (req, res, next) => {
       return res.status(400).json({ message: 'Invalid status. Must be VERIFIED or REJECTED.' });
     }
 
-    const ngo = await NGOProfile.findById(req.params.id);
+    const ngo = await NGOProfile.findById(req.params.id).populate('user');
     if (!ngo) {
       return res.status(404).json({ message: 'NGO Profile not found' });
     }
 
-    ngo.status = status;
-    
-    // Also update isActive based on verification status
     if (status === 'REJECTED') {
-      ngo.isActive = false;
-      ngo.isAcceptingDonations = false;
-    } else if (status === 'VERIFIED') {
-      ngo.isActive = true;
-      ngo.isAcceptingDonations = true;
+      // 1. Send rejection email notification to NGO Admin first
+      if (ngo.user && ngo.user.email) {
+        const subject = `⚠️ Update on your NGO Registration with ResQMeal`;
+        const htmlContent = `
+          <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: auto; border: 1px solid #eee; padding: 20px; border-radius: 10px;">
+            <div style="text-align: center; border-bottom: 2px solid #ef4444; padding-bottom: 15px;">
+              <h2 style="color: #ef4444; margin: 0;">Registration Rejected</h2>
+            </div>
+            <div style="padding-top: 20px;">
+              <p>Dear <strong>${ngo.user.name}</strong>,</p>
+              <p>We have reviewed the registration documents for your NGO, <strong>"${ngo.ngoName}"</strong>. Unfortunately, we were unable to verify your account credentials at this time, and your registration request has been rejected.</p>
+              
+              <p>For security and platform cleanliness, your pending account has been removed. You are welcome to register a new account with valid, high-resolution tax ID, government permits, or certificates.</p>
+            </div>
+            <div style="border-top: 1px solid #eee; padding-top: 15px; text-align: center; font-size: 11px; color: #999;">
+              <p>ResQMeal Platform team.</p>
+            </div>
+          </div>
+        `;
+
+        await sendEmail({
+          to: ngo.user.email,
+          subject,
+          html: htmlContent
+        }).catch(err => console.error(`[Verification Rejection Email] Failed to email NGO Admin "${ngo.user.email}":`, err.message));
+      }
+
+      // 2. Delete User and NGOProfile records from database
+      const userId = ngo.user?._id || ngo.user;
+      await NGOProfile.findByIdAndDelete(req.params.id);
+      if (userId) {
+        await User.findByIdAndDelete(userId);
+      }
+
+      if (req.io) {
+        req.io.emit('DATABASE_MUTATION', { entity: 'NGO', action: 'VERIFY', id: req.params.id, status: 'REJECTED' });
+      }
+
+      return res.json({ message: 'NGO registration successfully rejected and account deleted', status: 'REJECTED' });
     }
 
+    // Otherwise: VERIFIED
+    ngo.status = 'VERIFIED';
+    ngo.isActive = true;
+    ngo.isAcceptingDonations = true;
     await ngo.save();
 
-    res.json({ message: `NGO has been ${status}`, ngo });
+    if (req.io) {
+      req.io.emit('DATABASE_MUTATION', { entity: 'NGO', action: 'VERIFY', id: ngo._id, status: 'VERIFIED' });
+    }
+
+    // Send email notification to NGO Admin
+    if (ngo.user && ngo.user.email) {
+      const subject = `🎉 Congratulations! Your NGO has been verified on ResQMeal`;
+      const htmlContent = `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: auto; border: 1px solid #eee; padding: 20px; border-radius: 10px;">
+          <div style="text-align: center; border-bottom: 2px solid #22c55e; padding-bottom: 15px;">
+            <h2 style="color: #22c55e; margin: 0;">Registration Approved</h2>
+          </div>
+          <div style="padding-top: 20px;">
+            <p>Dear <strong>${ngo.user.name}</strong>,</p>
+            <p>We are thrilled to inform you that your NGO, <strong>"${ngo.ngoName}"</strong>, has been successfully verified by our administrators!</p>
+            
+            <p>Your account is now active, and you are fully authorized to claim available surplus food donations and assign rescue missions to your volunteer fleet.</p>
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="http://localhost:3000/login" style="background-color: #22c55e; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Log in to NGO Dashboard</a>
+            </div>
+            
+            <p>Thank you for your valuable partnership in combating hunger and rescuing surplus food!</p>
+          </div>
+          <div style="border-top: 1px solid #eee; padding-top: 15px; text-align: center; font-size: 11px; color: #999;">
+            <p>ResQMeal Platform team.</p>
+          </div>
+        </div>
+      `;
+
+      await sendEmail({
+        to: ngo.user.email,
+        subject,
+        html: htmlContent
+      }).catch(err => console.error(`[Verification Email Alert] Failed to email NGO Admin "${ngo.user.email}":`, err.message));
+    }
+
+    res.json({ message: 'NGO has been VERIFIED', ngo });
   } catch (error) {
     next(error);
   }

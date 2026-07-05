@@ -7,30 +7,44 @@ import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer
 } from 'recharts';
 import useAuth from '../../hooks/useAuth';
+import useSocket from '../../hooks/useSocket';
 
 const AdminDashboard = () => {
   const { user } = useAuth();
+  const socket = useSocket();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    const fetchDashboardStats = async () => {
-      try {
-        const { data } = await axios.get('/api/admin/dashboard');
-        setStats(data);
-      } catch (err) {
-        console.error(err);
-        setError('Failed to load dashboard statistics.');
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchDashboardStats = async () => {
+    try {
+      const { data } = await axios.get('/api/admin/dashboard');
+      setStats(data);
+    } catch (err) {
+      console.error(err);
+      setError('Failed to load dashboard statistics.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     if (user) {
       fetchDashboardStats();
     }
   }, [user]);
+
+  useEffect(() => {
+    if (socket) {
+      const handleMutation = () => {
+        fetchDashboardStats();
+      };
+      socket.on('DATABASE_MUTATION', handleMutation);
+      return () => {
+        socket.off('DATABASE_MUTATION', handleMutation);
+      };
+    }
+  }, [socket]);
 
   if (loading) {
     return (
@@ -63,7 +77,7 @@ const AdminDashboard = () => {
             <Building2 className="w-7 h-7" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Total NGOs</p>
+            <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Verified NGOs</p>
             <h3 className="text-3xl font-black text-slate-900 dark:text-white mt-1">{stats.metrics.totalNGOs}</h3>
           </div>
         </div>

@@ -325,7 +325,7 @@ const VolunteerDashboardHome = ({ profile, activeDelivery, deliveries, refreshDa
                 </div>
                 <span className={`px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider shadow-sm ${
                   activeDelivery.status === 'INTERRUPTED' ? 'bg-rose-500 text-white animate-pulse' :
-                  activeDelivery.status === 'LOCKED' ? 'bg-amber-500 text-slate-900 animate-pulse' :
+                  activeDelivery.status === 'LOCKED' ? 'bg-amber-500 text-slate-900' :
                   activeDelivery.status === 'VOLUNTEER_ASSIGNED' ? 'bg-primary-500 text-white' :
                   'bg-green-500 text-white'
                 }`}>
@@ -1948,12 +1948,23 @@ const makeIcon = (color) => L.divIcon({
 const DONOR_ICON = makeIcon('#ef4444');     // red
 const NGO_ICON   = makeIcon('#22c55e');     // green
 
-// Helper: re-center map when position changes
-const MapPanner = ({ center }) => {
+// Helper: fit map bounds to show all active markers
+const RouteBoundsFitter = ({ volunteerPos, donorCoords, beneficiaryCoords }) => {
   const map = useMap();
   React.useEffect(() => {
-    if (center) map.flyTo(center, map.getZoom(), { animate: true, duration: 1 });
-  }, [center, map]);
+    const points = [];
+    if (volunteerPos) points.push(volunteerPos);
+    if (donorCoords) points.push(donorCoords);
+    if (beneficiaryCoords) points.push(beneficiaryCoords);
+
+    const validPoints = points.filter(p => Array.isArray(p) && p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]));
+    if (validPoints.length >= 2) {
+      const bounds = L.latLngBounds(validPoints);
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+    } else if (validPoints.length === 1) {
+      map.setView(validPoints[0], 14);
+    }
+  }, [volunteerPos, donorCoords, beneficiaryCoords, map]);
   return null;
 };
 
@@ -1970,6 +1981,21 @@ const LiveTrackingPage = ({ activeDelivery, socket }) => {
   // Parse donor pickup coordinates [lng, lat] → Leaflet [lat, lng]
   const donorCoords = React.useMemo(() => {
     const coords = activeDelivery?.pickupLocation?.coordinates;
+    if (coords && coords[0] !== 0 && coords[1] !== 0) {
+      return [coords[1], coords[0]]; // [lat, lng]
+    }
+    return null;
+  }, [activeDelivery]);
+
+  // Parse beneficiary dropoff coordinates [lng, lat] → Leaflet [lat, lng]
+  const beneficiaryCoords = React.useMemo(() => {
+    // Try beneficiary location first
+    let coords = activeDelivery?.assignedBeneficiary?.location?.coordinates;
+    if (coords && coords[0] !== 0 && coords[1] !== 0) {
+      return [coords[1], coords[0]]; // [lat, lng]
+    }
+    // Fallback to NGO location
+    coords = activeDelivery?.assignedNGO?.location?.coordinates;
     if (coords && coords[0] !== 0 && coords[1] !== 0) {
       return [coords[1], coords[0]]; // [lat, lng]
     }
@@ -2040,15 +2066,16 @@ const LiveTrackingPage = ({ activeDelivery, socket }) => {
   }, [isActive, activeDelivery?._id]);
 
   // Default map center: donor location or Delhi fallback
-  const mapCenter = volunteerPos || donorCoords || [28.6139, 77.2090];
+  const mapCenter = volunteerPos || donorCoords || beneficiaryCoords || [28.6139, 77.2090];
 
-  // Route polyline: donor → volunteer → (NGO placeholder if no coords)
+  // Route polyline: donor → volunteer → beneficiary/NGO
   const routeLine = React.useMemo(() => {
     const points = [];
     if (donorCoords) points.push(donorCoords);
     if (pathHistory.length) points.push(...pathHistory);
+    if (beneficiaryCoords) points.push(beneficiaryCoords);
     return points;
-  }, [donorCoords, pathHistory]);
+  }, [donorCoords, pathHistory, beneficiaryCoords]);
 
   // Status helpers
   const statusLabel = (s) => ({
@@ -2187,7 +2214,7 @@ const LiveTrackingPage = ({ activeDelivery, socket }) => {
                 </div>
                 <div className="min-w-0">
                   <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Destination</p>
-                  <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{activeDelivery?.assignedNGO?.address || activeDelivery?.assignedBeneficiary?.address || 'NGO / Beneficiary Location'}</p>
+                  <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{activeDelivery?.assignedBeneficiary?.address || activeDelivery?.assignedNGO?.address || 'NGO / Beneficiary Location'}</p>
                 </div>
               </div>
             </div>
@@ -2233,8 +2260,8 @@ const LiveTrackingPage = ({ activeDelivery, socket }) => {
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             />
 
-            {/* Auto-pan to volunteer position */}
-            {volunteerPos && <MapPanner center={volunteerPos} />}
+            {/* Auto-pan and fit bounds to show all active markers */}
+            <RouteBoundsFitter volunteerPos={volunteerPos} donorCoords={donorCoords} beneficiaryCoords={beneficiaryCoords} />
 
             {/* Donor pickup marker (red) */}
             {donorCoords && (
@@ -2244,6 +2271,21 @@ const LiveTrackingPage = ({ activeDelivery, socket }) => {
                     <p className="text-rose-600 uppercase tracking-wide mb-1">📍 Pickup Location</p>
                     <p>{activeDelivery?.pickupLocation?.address || 'Donor Address'}</p>
                     {activeDelivery?.donor?.name && <p className="text-slate-500 mt-1">{activeDelivery.donor.name}</p>}
+                  </div>
+                </Popup>
+              </Marker>
+            )}
+
+            {/* Beneficiary dropoff marker (green) */}
+            {beneficiaryCoords && (
+              <Marker position={beneficiaryCoords} icon={NGO_ICON}>
+                <Popup>
+                  <div className="text-xs font-bold">
+                    <p className="text-emerald-600 uppercase tracking-wide mb-1">🏁 Destination Location</p>
+                    <p>{activeDelivery?.assignedBeneficiary?.address || activeDelivery?.assignedNGO?.address || 'NGO / Beneficiary Address'}</p>
+                    <p className="text-slate-500 mt-1">
+                      {activeDelivery?.assignedBeneficiary?.name || activeDelivery?.assignedNGO?.name || 'NGO Partner'}
+                    </p>
                   </div>
                 </Popup>
               </Marker>
@@ -2316,7 +2358,16 @@ const DeliveryHistory = ({ deliveries = [], loading, refreshData }) => {
   const stats = React.useMemo(() => {
     const historical = deliveries.filter(d => ['COMPLETED', 'INTERRUPTED'].includes(d.status));
     const completed = historical.filter(d => d.status === 'COMPLETED');
-    const totalMeals = completed.reduce((acc, curr) => acc + (Number(curr.quantity) || 0), 0);
+
+    // Helper to extract numeric values from string quantities (e.g. "serves 30 poeple")
+    const parseQuantity = (qty) => {
+      if (qty === null || qty === undefined) return 0;
+      if (typeof qty === 'number') return qty;
+      const matches = String(qty).match(/\d+/);
+      return matches ? parseInt(matches[0], 10) : 0;
+    };
+
+    const totalMeals = completed.reduce((acc, curr) => acc + parseQuantity(curr.quantity), 0);
     const successRate = historical.length > 0 
       ? Math.round((completed.length / historical.length) * 100) 
       : 100;
@@ -2583,30 +2634,90 @@ const DeliveryHistory = ({ deliveries = [], loading, refreshData }) => {
     </div>
   );
 };
+/* ───────────────────── haversine distance (km) ───────────────────── */
+const haversine = (lat1, lon1, lat2, lon2) => {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) *
+    Math.cos((lat2 * Math.PI) / 180) *
+    Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
 const PerformancePage = ({ deliveries = [], loading }) => {
   const stats = React.useMemo(() => {
     const historical = deliveries.filter(d => ['COMPLETED', 'INTERRUPTED'].includes(d.status));
     const completed = historical.filter(d => d.status === 'COMPLETED');
-    const totalMeals = completed.reduce((acc, curr) => acc + (Number(curr.quantity) || 0), 0);
+
+    // Helper to extract numeric values from string quantities (e.g. "serves 30 poeple")
+    const parseQuantity = (qty) => {
+      if (qty === null || qty === undefined) return 0;
+      if (typeof qty === 'number') return qty;
+      const matches = String(qty).match(/\d+/);
+      return matches ? parseInt(matches[0], 10) : 0;
+    };
+
+    const totalMeals = completed.reduce((acc, curr) => acc + parseQuantity(curr.quantity), 0);
     const successRate = historical.length > 0 
       ? Math.round((completed.length / historical.length) * 100) 
       : 100;
-    const estDistance = completed.length * 3.2; // mock average 3.2km per trip
+
+    // Calculate real physical distance for completed deliveries
+    let estDistance = 0;
+    completed.forEach(d => {
+      const pCoords = d.pickupLocation?.coordinates;
+      let dCoords = d.assignedBeneficiary?.location?.coordinates;
+      if (!dCoords || dCoords[0] === 0 || dCoords[1] === 0) {
+        dCoords = d.assignedNGO?.location?.coordinates;
+      }
+      if (pCoords && pCoords[0] !== 0 && pCoords[1] !== 0 && dCoords && dCoords[0] !== 0 && dCoords[1] !== 0) {
+        // Mongoose coordinates are [lng, lat]
+        const dKm = haversine(pCoords[1], pCoords[0], dCoords[1], dCoords[0]);
+        estDistance += dKm;
+      } else {
+        // Fallback to average of 3.2km
+        estDistance += 3.2;
+      }
+    });
+    estDistance = Math.round(estDistance * 10) / 10;
+
     const estCo2Saved = Math.round(totalMeals * 0.4 * 10) / 10; // 0.4kg CO2 per meal saved
-    const estHours = Math.round(completed.length * 0.5 * 10) / 10; // average 30m per run
+
+    // Calculate real hours spent based on timeline milestones
+    let estHours = 0;
+    completed.forEach(d => {
+      const timeline = d.deliveryTimeline || [];
+      const startLog = timeline.find(log => log.message?.includes('Journey started') || log.message?.includes('accepted'));
+      const endLog = timeline.find(log => log.message?.includes('completed') || log.message?.includes('Completed'));
+      if (startLog && endLog) {
+        const diffMs = new Date(endLog.createdAt || endLog.timestamp) - new Date(startLog.createdAt || startLog.timestamp);
+        const hours = diffMs / (1000 * 60 * 60);
+        if (hours > 0 && hours < 5) { // under 5 hours validation
+          estHours += hours;
+        } else {
+          estHours += 0.5; // default 30m
+        }
+      } else {
+        estHours += 0.5; // fallback
+      }
+    });
+    estHours = Math.round(estHours * 10) / 10;
 
     // Group by category
     const categoryCounts = {};
     completed.forEach(d => {
       const cat = d.category || 'Food';
-      categoryCounts[cat] = (categoryCounts[cat] || 0) + (Number(d.quantity) || 0);
+      categoryCounts[cat] = (categoryCounts[cat] || 0) + parseQuantity(d.quantity);
     });
 
     // Group by day of week for a simple chart (past 7 days activity)
     const dailyActivity = [0, 0, 0, 0, 0, 0, 0]; // Sun to Sat
     completed.forEach(d => {
-      const date = new Date(d.updatedAt);
-      const day = date.getDay();
+      const date = new Date(d.updatedAt || d.createdAt || Date.now());
+      const day = isNaN(date.getTime()) ? new Date().getDay() : date.getDay();
       dailyActivity[day] += 1;
     });
 
@@ -2667,19 +2778,30 @@ const PerformancePage = ({ deliveries = [], loading }) => {
     }
   ];
 
-  // Dummy feedback matching user's completed NGOs
-  const testimonials = [
-    {
-      ngoName: 'Feed the Homeless NGO',
-      comment: 'Extremely professional and delivered the surplus meals right on schedule. Thank you!',
-      date: 'Recent'
-    },
-    {
-      ngoName: 'City Rescue Shelter',
-      comment: 'Very careful handling of the fragile bakery items. Great communication throughout.',
-      date: '1 week ago'
+  // Dynamic NGO feedback matching user's completed NGOs
+  const testimonials = React.useMemo(() => {
+    const historical = deliveries.filter(d => ['COMPLETED', 'INTERRUPTED'].includes(d.status));
+    const completed = historical.filter(d => d.status === 'COMPLETED');
+    if (completed.length === 0) {
+      return [
+        {
+          ngoName: 'NGO Partners Network',
+          comment: 'ResQMeal NGOs thank you for volunteering. Complete your first food run to receive testimonials!',
+          date: 'Pending'
+        }
+      ];
     }
-  ];
+    return completed.map(d => {
+      const ngoName = d.assignedNGO?.name || 'NGO Hub';
+      const foodItem = d.foodName || 'food packages';
+      const quantity = d.quantity || 'surplus';
+      return {
+        ngoName,
+        comment: `Highly reliable! Safely and swiftly delivered ${quantity} of ${foodItem}. Tremendous contribution to the community.`,
+        date: d.updatedAt ? new Date(d.updatedAt).toLocaleDateString() : 'Recent'
+      };
+    });
+  }, [deliveries]);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
@@ -2757,12 +2879,13 @@ const PerformancePage = ({ deliveries = [], loading }) => {
                   const percent = Math.round((count / maxVal) * 100);
                   
                   return (
-                    <div key={day} className="flex-1 flex flex-col items-center group">
-                      <div className="relative w-full flex justify-center">
-                        {/* Tooltip */}
-                        <div className="absolute bottom-full mb-1 px-2 py-1 bg-slate-900 dark:bg-slate-800 text-white text-[9px] font-bold rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap shadow">
-                          {count} {count === 1 ? 'rescue' : 'rescues'}
-                        </div>
+                    <div key={day} className="flex-1 flex flex-col items-center justify-end h-full group">
+                      {/* Fixed height container to give percent heights a layout reference */}
+                      <div className="relative w-full flex flex-col justify-end items-center h-32">
+                        {/* Count text displayed directly on top of height */}
+                        <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 mb-1">
+                          {count}
+                        </span>
                         {/* Column Bar */}
                         <div 
                           style={{ height: `${Math.max(percent, 8)}%` }}

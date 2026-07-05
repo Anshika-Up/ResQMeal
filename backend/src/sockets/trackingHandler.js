@@ -45,6 +45,7 @@ const handleTrackingUpdates = (io, socket) => {
 
       io.to(`donor_room_${donation.donor}`).emit('VOLUNTEER_LOCATION_UPDATED', locationPayload);
       io.to(`ngo_room_${donation.assignedNGO}`).emit('VOLUNTEER_LOCATION_UPDATED', locationPayload);
+      io.to(`donation_tracking_${donationId}`).emit('VOLUNTEER_LOCATION_UPDATED', locationPayload);
 
       console.log(`Live location broadcasted for donation ${donationId}: [Lat: ${latitude}, Lng: ${longitude}]`);
     } catch (error) {

@@ -25,7 +25,7 @@ import useAuth from '../../hooks/useAuth';
 import useSocket from '../../hooks/useSocket';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 
 // Fix Leaflet icon paths for Vite bundler
 delete L.Icon.Default.prototype._getIconUrl;
@@ -47,6 +47,24 @@ const volunteerDotIcon = L.divIcon({
   iconSize: [20, 20],
   iconAnchor: [10, 10],
 });
+
+// Custom colored SVG markers for pickup (red) and destination (green)
+const makeIcon = (color) => L.divIcon({
+  className: '',
+  html: `<div style="width:28px;height:40px;position:relative">
+    <svg viewBox="0 0 24 34" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 0C5.373 0 0 5.373 0 12c0 9 12 22 12 22s12-13 12-22C24 5.373 18.627 0 12 0z"
+        fill="${color}" stroke="white" stroke-width="1.5"/>
+      <circle cx="12" cy="12" r="5" fill="white" opacity="0.9"/>
+    </svg>
+  </div>`,
+  iconSize: [28, 40],
+  iconAnchor: [14, 40],
+  popupAnchor: [0, -40],
+});
+
+const DONOR_ICON = makeIcon('#ef4444');     // red
+const NGO_ICON   = makeIcon('#22c55e');     // green
 
 import DashboardOverview from './components/DashboardOverview';
 import NearbyDonations from './components/NearbyDonations';
@@ -245,7 +263,7 @@ const NGODashboard = () => {
             <Navigation className="w-5 h-5 shrink-0" />
             <span className="flex-1 text-left">Live Map</span>
             {Object.keys(volunteerLocations).length > 0 && (
-              <span className="ml-auto w-5 h-5 rounded-full bg-emerald-500 text-white text-[9px] font-extrabold flex items-center justify-center animate-pulse">
+              <span className="ml-auto w-5 h-5 rounded-full bg-emerald-500 text-white text-[9px] font-extrabold flex items-center justify-center">
                 {Object.keys(volunteerLocations).length}
               </span>
             )}
@@ -372,7 +390,7 @@ const NGODashboard = () => {
           {activeTab === 'nearby' && <NearbyDonations donations={donations} loading={loadingDonations} fetchDonations={fetchDonations} />}
           
           {/* Render other tabs here as they are developed */}
-          {activeTab === 'active' && <ActiveDonations donations={donations} loading={loadingDonations} fetchDonations={fetchDonations} />}
+          {activeTab === 'active' && <ActiveDonations donations={donations} loading={loadingDonations} fetchDonations={fetchDonations} setActiveTab={setActiveTab} />}
           {activeTab === 'beneficiaries' && <Beneficiaries />}
           {activeTab === 'volunteers' && <Volunteers />}
           {activeTab === 'history' && <DonationHistory />}
@@ -390,22 +408,66 @@ const NGODashboard = () => {
   );
 };
 
+// Helper: fit map bounds to show all active markers for all tracked deliveries
+const RouteBoundsFitter = ({ activeDonations, volunteerLocations }) => {
+  const map = useMap();
+  useEffect(() => {
+    const points = [];
+    activeDonations.forEach(donation => {
+      // Add donor pickup point
+      const dCoords = donation.pickupLocation?.coordinates;
+      if (dCoords && dCoords[0] !== 0 && dCoords[1] !== 0) {
+        points.push([dCoords[1], dCoords[0]]);
+      }
+
+      // Add beneficiary/NGO destination point
+      let destCoords = donation.assignedBeneficiary?.location?.coordinates;
+      if (!destCoords || destCoords[0] === 0 || destCoords[1] === 0) {
+        destCoords = donation.assignedNGO?.location?.coordinates;
+      }
+      if (destCoords && destCoords[0] !== 0 && destCoords[1] !== 0) {
+        points.push([destCoords[1], destCoords[0]]);
+      }
+
+      // Add volunteer point if live
+      const vLoc = volunteerLocations[donation._id];
+      if (vLoc && vLoc.lat && vLoc.lng) {
+        points.push([vLoc.lat, vLoc.lng]);
+      }
+    });
+
+    const validPoints = points.filter(p => Array.isArray(p) && p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]));
+    if (validPoints.length >= 2) {
+      const bounds = L.latLngBounds(validPoints);
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+    } else if (validPoints.length === 1) {
+      map.setView(validPoints[0], 14);
+    }
+  }, [activeDonations, volunteerLocations, map]);
+  return null;
+};
+
 // ─── NGO LIVE MAP TAB ──────────────────────────────────────────────────────────
 const LiveMapTab = ({ volunteerLocations, donations }) => {
-  const activeCount = Object.keys(volunteerLocations).length;
+  // Filter active donations that are currently in progress/assigned
+  const activeDonations = useMemo(() => {
+    return donations.filter(d =>
+      ['LOCKED', 'VOLUNTEER_ASSIGNED', 'LIVE_TRACKING_STARTED', 'PICKED_UP'].includes(d.status)
+    );
+  }, [donations]);
 
-  // Match donation data to live location entries for popups
-  const enrichedLocations = useMemo(() => {
-    return Object.values(volunteerLocations).map(loc => {
-      const donation = donations.find(d => d._id === loc.donationId || String(d._id) === String(loc.donationId));
-      return { ...loc, donation };
-    });
-  }, [volunteerLocations, donations]);
+  const activeCount = activeDonations.length;
 
-  // Map center: first known volunteer, or India center fallback
-  const mapCenter = enrichedLocations.length > 0
-    ? [enrichedLocations[0].lat, enrichedLocations[0].lng]
-    : [20.5937, 78.9629]; // India center
+  // Center on first active donation pickup or India center fallback
+  const mapCenter = useMemo(() => {
+    if (activeDonations.length > 0) {
+      const dCoords = activeDonations[0].pickupLocation?.coordinates;
+      if (dCoords && dCoords[0] !== 0 && dCoords[1] !== 0) {
+        return [dCoords[1], dCoords[0]];
+      }
+    }
+    return [20.5937, 78.9629]; // India center
+  }, [activeDonations]);
 
   return (
     <div className="space-y-5">
@@ -420,13 +482,13 @@ const LiveMapTab = ({ volunteerLocations, donations }) => {
             <div className="flex items-center gap-2 px-4 py-2 bg-emerald-50 dark:bg-emerald-500/10 rounded-2xl border border-emerald-200 dark:border-emerald-500/20">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
               <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
-                {activeCount} volunteer{activeCount !== 1 ? 's' : ''} live
+                {activeCount} active mission{activeCount !== 1 ? 's' : ''}
               </span>
             </div>
           ) : (
             <div className="flex items-center gap-2 px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-2xl">
               <span className="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-600" />
-              <span className="text-xs font-bold text-slate-400 dark:text-slate-500">No active volunteers</span>
+              <span className="text-xs font-bold text-slate-400 dark:text-slate-500">No active missions</span>
             </div>
           )}
         </div>
@@ -440,59 +502,59 @@ const LiveMapTab = ({ volunteerLocations, donations }) => {
           {activeCount === 0 ? (
             <div className="flex flex-col items-center justify-center flex-1 gap-3 p-6 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800">
               <Truck className="w-10 h-10 text-slate-200 dark:text-slate-700" />
-              <p className="text-xs font-bold text-slate-400">No volunteers are currently broadcasting their location.</p>
-              <p className="text-[10px] text-slate-400">Locations appear as soon as a volunteer starts their journey.</p>
+              <p className="text-xs font-bold text-slate-400">No active delivery assignments found.</p>
+              <p className="text-[10px] text-slate-400">Assign a volunteer to a donation to view route details.</p>
             </div>
           ) : (
-            enrichedLocations.map((loc) => (
-              <div
-                key={loc.donationId}
-                className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-100 dark:border-slate-800 shadow-md shadow-slate-100/50 dark:shadow-none space-y-3"
-              >
-                {/* Volunteer dot + food name */}
-                <div className="flex items-center gap-3">
-                  <div className="relative shrink-0">
-                    <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center">
-                      <Truck className="w-4.5 h-4.5 text-blue-500" />
+            activeDonations.map((donation) => {
+              const isLive = !!volunteerLocations[donation._id];
+              return (
+                <div
+                  key={donation._id}
+                  className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-100 dark:border-slate-800 shadow-md shadow-slate-100/50 dark:shadow-none space-y-3"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="relative shrink-0">
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${isLive ? 'bg-blue-50 dark:bg-blue-500/10' : 'bg-slate-100 dark:bg-slate-800'}`}>
+                        <Truck className={`w-4.5 h-4.5 ${isLive ? 'text-blue-500' : 'text-slate-400'}`} />
+                      </div>
+                      {isLive && (
+                        <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900" />
+                      )}
                     </div>
-                    <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900" />
+                    <div className="min-w-0">
+                       <div className="flex items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded-full text-[8px] font-black uppercase flex items-center gap-1 bg-emerald-500 text-white">
+                          {isLive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping shrink-0" />}
+                          LIVE
+                        </span>
+                      </div>
+                      <p className="text-xs font-black text-slate-800 dark:text-slate-100 truncate mt-0.5">
+                        {donation.foodName || 'Food Delivery'}
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Active Delivery</p>
-                    <p className="text-xs font-black text-slate-800 dark:text-slate-100 truncate">
-                      {loc.donation?.foodName || 'Food Delivery'}
-                    </p>
+
+                  <div className="space-y-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    <p className="truncate">📍 <span className="text-slate-400">From:</span> {donation.pickupLocation?.address}</p>
+                    <p className="truncate">🏁 <span className="text-slate-400">To:</span> {donation.assignedBeneficiary?.address || donation.assignedNGO?.address}</p>
+                    {donation.assignedVolunteer?.name && (
+                      <p>🚴 <span className="text-slate-400">Rider:</span> {donation.assignedVolunteer.name}</p>
+                    )}
                   </div>
                 </div>
-
-                {/* Coordinates */}
-                <div className="bg-slate-50 dark:bg-slate-800 rounded-xl p-2.5 font-mono text-[10px] space-y-1">
-                  <div className="flex justify-between text-slate-500">
-                    <span>Lat</span>
-                    <span className="font-bold text-slate-700 dark:text-slate-300">{loc.lat.toFixed(5)}°</span>
-                  </div>
-                  <div className="flex justify-between text-slate-500">
-                    <span>Lng</span>
-                    <span className="font-bold text-slate-700 dark:text-slate-300">{loc.lng.toFixed(5)}°</span>
-                  </div>
-                </div>
-
-                {/* Last update */}
-                <p className="text-[9px] text-slate-400 font-semibold">
-                  Updated {loc.timestamp ? new Date(loc.timestamp).toLocaleTimeString() : 'just now'}
-                </p>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
 
         {/* ── Leaflet Map ─── */}
         <div className="lg:col-span-3 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-2xl relative">
           {activeCount === 0 && (
-            <div className="absolute inset-0 bg-slate-50/70 dark:bg-slate-950/70 backdrop-blur-[3px] z-[500] flex flex-col items-center justify-center gap-3 pointer-events-none">
+            <div className="absolute inset-0 bg-slate-50/70 dark:bg-slate-955/70 backdrop-blur-[3px] z-[500] flex flex-col items-center justify-center gap-3 pointer-events-none">
               <Navigation className="w-12 h-12 text-slate-300 dark:text-slate-700" />
-              <p className="text-sm font-extrabold text-slate-500 dark:text-slate-400">Waiting for live tracking signals...</p>
-              <p className="text-xs text-slate-400">Map activates when a volunteer starts a journey</p>
+              <p className="text-sm font-extrabold text-slate-500 dark:text-slate-400">No Active Missions</p>
+              <p className="text-xs text-slate-400">Map activates when there is a locked/assigned food delivery</p>
             </div>
           )}
 
@@ -506,42 +568,95 @@ const LiveMapTab = ({ volunteerLocations, donations }) => {
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             />
 
-            {enrichedLocations.map((loc) => (
-              <Marker
-                key={loc.donationId}
-                position={[loc.lat, loc.lng]}
-                icon={volunteerDotIcon}
-              >
-                <Popup>
-                  <div style={{ minWidth: '180px' }}>
-                    <p style={{ fontWeight: 800, fontSize: '11px', color: '#3b82f6', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>🔵 Volunteer Live</p>
-                    {loc.donation && (
-                      <>
-                        <p style={{ fontWeight: 700, fontSize: '12px', marginBottom: '4px' }}>{loc.donation.foodName}</p>
-                        <p style={{ fontSize: '11px', color: '#64748b' }}>Status: {loc.donation.status?.replace(/_/g, ' ')}</p>
-                        {loc.donation.assignedVolunteer?.name && (
-                          <p style={{ fontSize: '11px', color: '#64748b' }}>Volunteer: {loc.donation.assignedVolunteer.name}</p>
-                        )}
-                      </>
-                    )}
-                    <p style={{ fontSize: '10px', color: '#94a3b8', marginTop: '6px' }}>
-                      {loc.lat.toFixed(5)}, {loc.lng.toFixed(5)}
-                    </p>
-                  </div>
-                </Popup>
-              </Marker>
-            ))}
+            {/* Auto-pan and fit bounds to show all markers dynamically */}
+            {activeCount > 0 && <RouteBoundsFitter activeDonations={activeDonations} volunteerLocations={volunteerLocations} />}
+
+            {activeDonations.map((donation) => {
+              // Parse donor pickup coordinates [lng, lat] → Leaflet [lat, lng]
+              const donorCoords = donation.pickupLocation?.coordinates && donation.pickupLocation.coordinates[0] !== 0 && donation.pickupLocation.coordinates[1] !== 0
+                ? [donation.pickupLocation.coordinates[1], donation.pickupLocation.coordinates[0]]
+                : null;
+
+              // Parse beneficiary dropoff coordinates [lng, lat] → Leaflet [lat, lng]
+              let destCoords = donation.assignedBeneficiary?.location?.coordinates && donation.assignedBeneficiary.location.coordinates[0] !== 0 && donation.assignedBeneficiary.location.coordinates[1] !== 0
+                ? [donation.assignedBeneficiary.location.coordinates[1], donation.assignedBeneficiary.location.coordinates[0]]
+                : null;
+
+              if (!destCoords && donation.assignedNGO?.location?.coordinates && donation.assignedNGO.location.coordinates[0] !== 0 && donation.assignedNGO.location.coordinates[1] !== 0) {
+                destCoords = [donation.assignedNGO.location.coordinates[1], donation.assignedNGO.location.coordinates[0]];
+              }
+
+              const vLoc = volunteerLocations[donation._id];
+              const isLive = !!vLoc;
+
+              // Create polyline route points
+              const linePoints = [];
+              if (donorCoords) linePoints.push(donorCoords);
+              if (isLive) linePoints.push([vLoc.lat, vLoc.lng]);
+              if (destCoords) linePoints.push(destCoords);
+
+              return (
+                <React.Fragment key={donation._id}>
+                  {/* Volunteer Position — pulsing blue circle */}
+                  {isLive && (
+                    <Marker position={[vLoc.lat, vLoc.lng]} icon={volunteerDotIcon}>
+                      <Popup>
+                        <div className="text-xs font-bold" style={{ minWidth: '180px' }}>
+                          <p className="text-blue-600 uppercase tracking-wide mb-1">🔵 Volunteer Live</p>
+                          <p className="text-sm font-black mb-1">{donation.foodName}</p>
+                          <p className="text-slate-500 font-semibold mb-0.5">Status: {donation.status?.replace(/_/g, ' ')}</p>
+                          {donation.assignedVolunteer?.name && (
+                            <p className="text-slate-500 font-semibold">Volunteer: {donation.assignedVolunteer.name}</p>
+                          )}
+                          <p className="text-slate-400 font-semibold mt-1">
+                            {vLoc.lat.toFixed(5)}, {vLoc.lng.toFixed(5)}
+                          </p>
+                        </div>
+                      </Popup>
+                    </Marker>
+                  )}
+
+                  {/* Donor pickup marker (red) */}
+                  {donorCoords && (
+                    <Marker position={donorCoords} icon={DONOR_ICON}>
+                      <Popup>
+                        <div className="text-xs font-bold">
+                          <p className="text-rose-600 uppercase tracking-wide mb-1">📍 Pickup Location</p>
+                          <p>{donation.pickupLocation?.address || 'Donor Address'}</p>
+                          {donation.donor?.name && <p className="text-slate-500 mt-1">{donation.donor.name}</p>}
+                        </div>
+                      </Popup>
+                    </Marker>
+                  )}
+
+                  {/* Beneficiary dropoff marker (green) */}
+                  {destCoords && (
+                    <Marker position={destCoords} icon={NGO_ICON}>
+                      <Popup>
+                        <div className="text-xs font-bold">
+                          <p className="text-emerald-600 uppercase tracking-wide mb-1">🏁 Destination Location</p>
+                          <p>{donation.assignedBeneficiary?.address || donation.assignedNGO?.address || 'NGO / Beneficiary Address'}</p>
+                          <p className="text-slate-500 mt-1">
+                            {donation.assignedBeneficiary?.name || donation.assignedNGO?.name || 'NGO Partner'}
+                          </p>
+                        </div>
+                      </Popup>
+                    </Marker>
+                  )}
+
+                  {/* Connecting polyline route */}
+                  {linePoints.length >= 2 && (
+                    <Polyline
+                      positions={linePoints}
+                      pathOptions={{ color: '#3b82f6', weight: 3, opacity: 0.6, dashArray: '8 6' }}
+                    />
+                  )}
+                </React.Fragment>
+              );
+            })}
           </MapContainer>
 
-          {/* Live counter badge */}
-          {activeCount > 0 && (
-            <div className="absolute top-4 right-4 z-[400] bg-white/90 dark:bg-slate-900/90 backdrop-blur rounded-xl px-3 py-2 shadow-lg border border-slate-100 dark:border-slate-800 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping shrink-0" />
-              <span className="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
-                {activeCount} Live
-              </span>
-            </div>
-          )}
+
         </div>
       </div>
     </div>

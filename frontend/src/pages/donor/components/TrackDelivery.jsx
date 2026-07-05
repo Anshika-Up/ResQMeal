@@ -86,6 +86,8 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
   const progressRef   = useRef(null);
   const simInterval   = useRef(null);
   const animFrame     = useRef(null);
+  const lastPosRef    = useRef(null);
+  const lastTimeRef   = useRef(null);
 
   const [routeCoords,   setRouteCoords]   = useState([]);
   const [simProgress,   setSimProgress]   = useState(0);      // 0–1
@@ -104,9 +106,21 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
   const donorLat = active?.pickupLocation?.coordinates?.[1] ?? 12.9716;
   const donorLng = active?.pickupLocation?.coordinates?.[0] ?? 77.5946;
 
-  /* ─── Mock destination (NGO / beneficiary) — offset from donor ─── */
-  const destLat = donorLat + 0.032;
-  const destLng = donorLng + 0.044;
+  /* ─── Destination coordinates (NGO / beneficiary / mock fallback) ─── */
+  const { destLat, destLng } = React.useMemo(() => {
+    // Try assigned beneficiary first
+    let coords = active?.assignedBeneficiary?.location?.coordinates;
+    if (coords && coords[0] !== 0 && coords[1] !== 0) {
+      return { destLat: coords[1], destLng: coords[0] };
+    }
+    // Fallback to assigned NGO location
+    coords = active?.assignedNGO?.location?.coordinates;
+    if (coords && coords[0] !== 0 && coords[1] !== 0) {
+      return { destLat: coords[1], destLng: coords[0] };
+    }
+    // Final mock fallback
+    return { destLat: donorLat + 0.032, destLng: donorLng + 0.044 };
+  }, [active, donorLat, donorLng]);
 
   /* ─── Status meta ─── */
   const statusMeta = STATUS_META[active?.status] ?? STATUS_META.AVAILABLE;
@@ -114,7 +128,7 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
 
   /* ══════════════ Init Leaflet ══════════════ */
   useEffect(() => {
-    if (leafletMap.current || !mapRef.current) return;
+    if (!active || leafletMap.current || !mapRef.current) return;
 
     const L = window.L;
     if (!L) return;
@@ -130,10 +144,12 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
     leafletMap.current = map;
 
     return () => {
-      map.remove();
-      leafletMap.current = null;
+      if (leafletMap.current) {
+        leafletMap.current.remove();
+        leafletMap.current = null;
+      }
     };
-  }, []); // eslint-disable-line
+  }, [active?._id]); // eslint-disable-line
 
   /* ══════════════ Fetch OSRM route ══════════════ */
   const fetchRoute = useCallback(async (fromLat, fromLng, toLat, toLng) => {
@@ -250,77 +266,138 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
     }
   }, [active, speed]);
 
-  /* ══════════════ Simulation engine ══════════════ */
-  const startSim = useCallback((coords) => {
-    if (simInterval.current) clearInterval(simInterval.current);
-
-    let frac = simProgress;
-    simInterval.current = setInterval(() => {
-      frac = Math.min(frac + 0.008, 1); // advances ~1.6km per tick at 5s interval
-      setSimProgress(frac);
-      setSpeed(frac >= 1 ? 0 : Math.floor(Math.random() * 18) + 22); // 22–40 km/h
-
-      const remainDist = parseFloat(distance ?? 4) * (1 - frac);
-      const speedKmh   = 28;
-      setEta(Math.ceil((remainDist / speedKmh) * 60));
-      setDistance(remainDist.toFixed(1));
-
-      moveVolunteer(frac, coords);
-      if (frac >= 1) clearInterval(simInterval.current);
-    }, 3500);
-  }, [simProgress, distance, moveVolunteer]);
-
   /* ══════════════ Load route when donation changes ══════════════ */
   useEffect(() => {
     if (!active) return;
 
     setSimProgress(0);
-    if (simInterval.current) clearInterval(simInterval.current);
+    setSpeed(0);
+    setVolunteerPos(null);
+    if (lastPosRef) lastPosRef.current = null;
+    if (lastTimeRef) lastTimeRef.current = null;
+    setSocketOnline(false);
+
+    if (simInterval.current) {
+      clearInterval(simInterval.current);
+      simInterval.current = null;
+    }
 
     fetchRoute(donorLat, donorLng, destLat, destLng).then(coords => {
-      if (isTrackable) {
-        /* Place volunteer at start */
+      if (coords && coords.length > 0) {
+        // Place volunteer at start
         moveVolunteer(0, coords);
-        startSim(coords);
-        setIsLive(true);
-      } else {
-        setIsLive(false);
       }
+      setIsLive(false);
     });
 
     return () => {
-      if (simInterval.current) clearInterval(simInterval.current);
+      if (simInterval.current) {
+        clearInterval(simInterval.current);
+        simInterval.current = null;
+      }
     };
   }, [active?._id]); // eslint-disable-line
 
-  /* ══════════════ Real socket VOLUNTEER_LOCATION_UPDATE ══════════════ */
+  /* ══════════════ Join tracking room on active donation load ══════════════ */
+  useEffect(() => {
+    if (socket && active?._id) {
+      socket.emit('JOIN_TRACKING_ROOM', { donationId: active._id });
+    }
+  }, [socket, active?._id]);
+
+  /* ══════════════ Real socket VOLUNTEER_LOCATION_UPDATED ══════════════ */
   useEffect(() => {
     if (!socket) return;
 
     const onLocation = (data) => {
       if (!active || data.donationId !== active._id) return;
-      /* Real lat/lng from socket — override simulation */
-      if (simInterval.current) clearInterval(simInterval.current);
+      
+      // Stop simulation when real tracking signals are active
+      if (simInterval.current) {
+        clearInterval(simInterval.current);
+        simInterval.current = null;
+      }
       setSocketOnline(true);
-      const pos = [data.lat, data.lng];
+      setIsLive(true);
+
+      const lat = parseFloat(data.latitude);
+      const lng = parseFloat(data.longitude);
+      if (isNaN(lat) || isNaN(lng)) return;
+
+      const pos = [lat, lng];
       const L = window.L;
       if (!L || !leafletMap.current) return;
       const map = leafletMap.current;
+
+      // Calculate distances
+      const totalDist = haversine(donorLat, donorLng, destLat, destLng);
+      let remainDist = 0;
+      let progressVal = 0;
+
+      if (active.status === 'LIVE_TRACKING_STARTED') {
+        // Heading to pickup
+        remainDist = haversine(lat, lng, donorLat, donorLng);
+        // Progress scale 0 to 50%
+        const estStartDist = 5; // assume starting 5km away
+        const fraction = Math.max(0, Math.min(1, 1 - (remainDist / estStartDist)));
+        progressVal = fraction * 0.5;
+      } else {
+        // Food Picked Up / In Transit to Destination
+        remainDist = haversine(lat, lng, destLat, destLng);
+        // Progress scale 50% to 100%
+        const fraction = Math.max(0, Math.min(1, 1 - (remainDist / Math.max(0.1, totalDist))));
+        progressVal = 0.5 + fraction * 0.5;
+      }
+
+      setSimProgress(progressVal);
+
+      // Calculate speed (default to 28 km/h or randomized if speed field is missing)
+      const currentSpeed = data.speed ? parseFloat(data.speed) : Math.floor(Math.random() * 8) + 25;
+      setSpeed(currentSpeed);
+
+      // Calculate remaining time
+      const computedEta = Math.ceil((remainDist / Math.max(currentSpeed, 15)) * 60);
+      setEta(computedEta);
+      setDistance(remainDist.toFixed(1));
+
+      // Calculate rotation/heading of truck marker
+      let heading = 0;
+      if (volunteerPos) {
+        heading = Math.atan2(lat - volunteerPos[0], lng - volunteerPos[1]) * (180 / Math.PI);
+      }
+
       if (markersRef.current.volunteer) {
         markersRef.current.volunteer.setLatLng(pos);
+        // Update icon with new heading rotation
+        markersRef.current.volunteer.setIcon(L.divIcon({
+          html: truckSVG(heading + 90),
+          className: '', iconSize: [52, 52], iconAnchor: [26, 26]
+        }));
       } else {
         markersRef.current.volunteer = L.marker(pos, {
-          icon: L.divIcon({ html: truckSVG(0), className: '', iconSize: [52, 52], iconAnchor: [26, 26] })
-        }).addTo(map);
+          icon: L.divIcon({
+            html: truckSVG(heading + 90),
+            className: '', iconSize: [52, 52], iconAnchor: [26, 26]
+          }),
+          zIndexOffset: 200
+        }).addTo(map).bindPopup(`<b>🚚 Volunteer</b><br>Speed: ${currentSpeed} km/h`);
       }
       setVolunteerPos(pos);
-      if (data.eta)  setEta(data.eta);
-      if (data.speed) setSpeed(data.speed);
+
+      // Update traveled polyline progress (green)
+      if (progressRef.current) {
+        progressRef.current.setLatLngs([[donorLat, donorLng], pos]);
+      }
+
+      // Update remaining route polyline (gray)
+      if (polylineRef.current) {
+        polylineRef.current.setLatLngs([pos, [destLat, destLng]]);
+      }
     };
 
-    socket.on('VOLUNTEER_LOCATION_UPDATE', onLocation);
-    return () => socket.off('VOLUNTEER_LOCATION_UPDATE', onLocation);
-  }, [socket, active]);
+    socket.on('VOLUNTEER_LOCATION_UPDATED', onLocation);
+    return () => socket.off('VOLUNTEER_LOCATION_UPDATED', onLocation);
+  }, [socket, active, donorLat, donorLng, destLat, destLng, volunteerPos]);
 
   /* ══════════════ Cleanup ══════════════ */
   useEffect(() => () => {
@@ -329,7 +406,11 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
   }, []);
 
   /* ══════════════ Progress bar ══════════════ */
-  const progressPct = Math.round(simProgress * 100);
+  const isDeliveredOrCompleted = ['DELIVERED', 'COMPLETED'].includes(active?.status);
+  const progressPct = isDeliveredOrCompleted ? 100 : Math.round(simProgress * 100);
+  const displayDistance = isDeliveredOrCompleted ? '0.0' : (distance != null ? distance : '—');
+  const displayEta = isDeliveredOrCompleted ? '0' : (eta != null ? eta : '—');
+  const displaySpeed = isDeliveredOrCompleted ? '0' : speed;
   const currentPhaseIdx = PHASES.findIndex(p => p.key === active?.status);
 
   /* ══════════════ No active donation ══════════════ */
@@ -463,10 +544,10 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
             {/* HUD overlay */}
             <div className="absolute bottom-0 left-0 right-0 z-[999] bg-slate-950/85 backdrop-blur-sm border-t border-slate-800 grid grid-cols-4 gap-0">
               {[
-                { label: 'Distance',    value: distance != null ? `${distance} km` : '—' },
-                { label: 'ETA',         value: eta != null ? `${eta} min` : '—' },
-                { label: 'Speed',       value: isTrackable ? `${speed} km/h` : '—' },
-                { label: 'Progress',    value: isTrackable ? `${progressPct}%` : '—' },
+                { label: 'Distance',    value: displayDistance !== '—' ? `${displayDistance} km` : '—' },
+                { label: 'ETA',         value: displayEta !== '—' ? `${displayEta} min` : '—' },
+                { label: 'Speed',       value: `${displaySpeed} km/h` },
+                { label: 'Progress',    value: `${progressPct}%` },
               ].map(({ label, value }) => (
                 <div key={label} className="flex flex-col items-center py-3 px-2 border-r border-slate-800 last:border-r-0">
                   <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{label}</span>
@@ -533,8 +614,8 @@ const TrackDelivery = ({ donation, donations, setActiveTab, setSelectedDonation,
           {isTrackable && (
             <div className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-5 shadow-lg shadow-emerald-500/20 text-white">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-70 mb-1">Estimated Arrival</p>
-              <p className="text-4xl font-black tracking-tight">{eta ?? '—'}<span className="text-base font-bold opacity-70 ml-1">min</span></p>
-              <p className="text-xs font-semibold opacity-70 mt-1">{distance ?? '—'} km remaining • {speed} km/h</p>
+              <p className="text-4xl font-black tracking-tight">{displayEta}<span className="text-base font-bold opacity-70 ml-1">min</span></p>
+              <p className="text-xs font-semibold opacity-70 mt-1">{displayDistance} km remaining • {displaySpeed} km/h</p>
               <div className="mt-3 h-1 bg-white/20 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-white dark:bg-slate-900 rounded-full transition-all duration-1000"

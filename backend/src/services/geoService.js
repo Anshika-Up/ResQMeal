@@ -17,7 +17,7 @@ const searchNearbyNGOs = async (longitude, latitude, radiusInKm) => {
 
     // Find NGO profiles near the location
     const matchedNGOProfiles = await NGOProfile.find({
-      isVerified: true,
+      status: 'VERIFIED',
       isActive: true,
       isAcceptingDonations: true,
       location: {

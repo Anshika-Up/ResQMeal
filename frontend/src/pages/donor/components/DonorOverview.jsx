@@ -32,6 +32,108 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
   // Let's say each meal prevents 0.45 kg of food waste (standard EPA conversion factors)
   const foodWastePrevented = (totalMeals * 0.45).toFixed(1);
 
+  const formatRelativeTime = (date) => {
+    if (!date || isNaN(date.getTime())) return 'Recently';
+    const now = new Date();
+    const diffMs = now - date;
+    const diffSec = Math.floor(diffMs / 1000);
+    const diffMin = Math.floor(diffSec / 60);
+    const diffHr = Math.floor(diffMin / 60);
+    const diffDay = Math.floor(diffHr / 24);
+
+    if (diffSec < 60) return 'Just now';
+    if (diffMin < 60) return `${diffMin} min${diffMin > 1 ? 's' : ''} ago`;
+    if (diffHr < 24) return `${diffHr} hour${diffHr > 1 ? 's' : ''} ago`;
+    if (diffDay === 1) return 'Yesterday';
+    if (diffDay < 7) return `${diffDay} day${diffDay > 1 ? 's' : ''} ago`;
+    return date.toLocaleDateString();
+  };
+
+  const recentActivities = React.useMemo(() => {
+    const list = [];
+    
+    donations.forEach(d => {
+      // 1. Donation created event
+      list.push({
+        id: `created-${d._id}`,
+        title: 'New donation posted',
+        message: `A surplus batch of "${d.foodName || 'Food Item'}" was registered.`,
+        timestamp: new Date(d.createdAt),
+        emoji: '🍱',
+        colorClass: 'bg-orange-100 text-orange-600'
+      });
+
+      // 2. Delivery timeline events
+      if (d.deliveryTimeline && d.deliveryTimeline.length > 0) {
+        d.deliveryTimeline.forEach((log, index) => {
+          let emoji = '🚚';
+          let colorClass = 'bg-blue-100 text-blue-600';
+          let title = 'Status update';
+
+          const msg = log.message || '';
+          if (msg.includes('accepted') || msg.includes('Accepted')) {
+            title = 'Volunteer assigned';
+            emoji = '🚚';
+            colorClass = 'bg-blue-100 text-blue-600';
+          } else if (msg.includes('started') || msg.includes('Journey') || msg.includes('Started')) {
+            title = 'Delivery started';
+            emoji = '⚡';
+            colorClass = 'bg-amber-100 text-amber-600';
+          } else if (msg.includes('picked') || msg.includes('Picked') || msg.includes('pickup') || msg.includes('Pickup')) {
+            title = 'Food picked up';
+            emoji = '📦';
+            colorClass = 'bg-cyan-100 text-cyan-600';
+          } else if (msg.includes('completed') || msg.includes('Completed') || msg.includes('delivered') || msg.includes('Delivered')) {
+            title = 'Donation completed';
+            emoji = '✓';
+            colorClass = 'bg-emerald-100 text-emerald-600';
+          } else if (msg.includes('interrupted') || msg.includes('Interrupted')) {
+            title = 'Delivery interrupted';
+            emoji = '⚠️';
+            colorClass = 'bg-rose-100 text-rose-600';
+          }
+
+          list.push({
+            id: `timeline-${d._id}-${index}`,
+            title,
+            message: `${msg} ("${d.foodName || 'Food Item'}")`,
+            timestamp: new Date(log.timestamp || log.createdAt || d.updatedAt),
+            emoji,
+            colorClass
+          });
+        });
+      } else {
+        // Fallback status checks if timeline is empty
+        if (d.assignedVolunteer) {
+          list.push({
+            id: `assigned-${d._id}`,
+            title: 'Volunteer assigned',
+            message: `Volunteer has been matched to pick up "${d.foodName || 'Food Item'}".`,
+            timestamp: new Date(d.updatedAt),
+            emoji: '🚚',
+            colorClass: 'bg-blue-100 text-blue-600'
+          });
+        }
+        if (d.status === 'COMPLETED') {
+          list.push({
+            id: `completed-${d._id}`,
+            title: 'Donation completed',
+            message: `"${d.foodName || 'Food Item'}" was successfully delivered and completed.`,
+            timestamp: new Date(d.updatedAt),
+            emoji: '✓',
+            colorClass: 'bg-emerald-100 text-emerald-600'
+          });
+        }
+      }
+    });
+
+    // Sort by timestamp descending
+    list.sort((a, b) => b.timestamp - a.timestamp);
+
+    // Take top 3
+    return list.slice(0, 3);
+  }, [donations]);
+
   // Parse donations for custom SVG monthly bar chart
   const getMonthlyData = () => {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -426,47 +528,28 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
           </div>
 
           <div className="flex flex-col gap-6 relative before:absolute before:top-2 before:bottom-2 before:left-[18px] before:w-[2px] before:bg-slate-100">
-            {/* Activity 1: 5 minutes ago */}
-            <div className="flex gap-4 relative z-10 hover:translate-x-1 transition-transform">
-              <div className="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-base shadow-sm shrink-0 border border-white">
-                🍱
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-extrabold text-slate-900 dark:text-white text-xs transition-all duration-300">New donation posted</span>
-                  <span className="text-[10px] text-slate-400 font-semibold bg-slate-50 dark:bg-slate-800/50 px-2 py-0.5 rounded-full shrink-0 transition-all duration-300">5 mins ago</span>
+            {recentActivities.length > 0 ? (
+              recentActivities.map((act) => (
+                <div key={act.id} className="flex gap-4 relative z-10 hover:translate-x-1 transition-transform">
+                  <div className={`w-9 h-9 rounded-xl ${act.colorClass} flex items-center justify-center font-bold text-base shadow-sm shrink-0 border border-white`}>
+                    {act.emoji}
+                  </div>
+                  <div className="flex-1 text-left">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-extrabold text-slate-900 dark:text-white text-xs transition-all duration-300">{act.title}</span>
+                      <span className="text-[10px] text-slate-400 font-semibold bg-slate-50 dark:bg-slate-800/50 px-2 py-0.5 rounded-full shrink-0 transition-all duration-300">
+                        {formatRelativeTime(act.timestamp)}
+                      </span>
+                    </div>
+                    <p className="text-slate-500 text-[11px] font-semibold mt-1">{act.message}</p>
+                  </div>
                 </div>
-                <p className="text-slate-500 text-[11px] font-semibold mt-1">A surplus batch of Vegetarian Buffet Servings was registered.</p>
+              ))
+            ) : (
+              <div className="py-8 text-center text-xs text-slate-400 italic font-semibold">
+                No recent activity logged. Post a donation to begin tracking!
               </div>
-            </div>
-
-            {/* Activity 2: 2 hours ago */}
-            <div className="flex gap-4 relative z-10 hover:translate-x-1 transition-transform">
-              <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-base shadow-sm shrink-0 border border-white">
-                🚚
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-extrabold text-slate-900 dark:text-white text-xs transition-all duration-300">Volunteer assigned</span>
-                  <span className="text-[10px] text-slate-400 font-semibold bg-slate-50 dark:bg-slate-800/50 px-2 py-0.5 rounded-full shrink-0 transition-all duration-300">2 hours ago</span>
-                </div>
-                <p className="text-slate-500 text-[11px] font-semibold mt-1">Hope Feeding Foundation assigned volunteer delivery rider.</p>
-              </div>
-            </div>
-
-            {/* Activity 3: Yesterday */}
-            <div className="flex gap-4 relative z-10 hover:translate-x-1 transition-transform">
-              <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-base shadow-sm shrink-0 border border-white">
-                ✓
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-extrabold text-slate-900 dark:text-white text-xs transition-all duration-300">Donation completed</span>
-                  <span className="text-[10px] text-slate-400 font-semibold bg-slate-50 dark:bg-slate-800/50 px-2 py-0.5 rounded-full shrink-0 transition-all duration-300">Yesterday</span>
-                </div>
-                <p className="text-slate-500 text-[11px] font-semibold mt-1">15 kg of surplus bakery products safely handed over to NGO hub.</p>
-              </div>
-            </div>
+            )}
           </div>
         </div>
 

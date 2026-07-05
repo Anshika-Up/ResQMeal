@@ -3,6 +3,23 @@ const VolunteerProfile = require('../models/VolunteerProfile');
 const Donation = require('../models/Donation');
 const User = require('../models/User');
 const Beneficiary = require('../models/Beneficiary');
+const { cloudinary } = require('../config/cloudinary');
+const sendEmail = require('../utils/sendEmail');
+
+/* ─────────── helper: upload a single buffer to Cloudinary ─────────── */
+const uploadToCloudinary = (buffer, originalname) =>
+  new Promise((resolve, reject) => {
+    const folder = 'ResQMeal_documents';
+    const isPdf = originalname.toLowerCase().endsWith('.pdf');
+    const stream = cloudinary.uploader.upload_stream(
+      { folder, resource_type: isPdf ? 'raw' : 'image', use_filename: true },
+      (error, result) => {
+        if (error) return reject(error);
+        resolve(result.secure_url);
+      }
+    );
+    stream.end(buffer);
+  });
 
 /**
  * @desc    Get all NGOs (useful for volunteer registration dropdown)
@@ -44,7 +61,7 @@ const getNGOProfile = async (req, res, next) => {
  */
 const updateNGOProfile = async (req, res, next) => {
   try {
-    const { ngoName, address, serviceRadiusKm, isActive, isAcceptingDonations, latitude, longitude } = req.body;
+    const { ngoName, address, serviceRadiusKm, isActive, isAcceptingDonations, latitude, longitude, remainingDocuments } = req.body;
 
     const profile = await NGOProfile.findOne({ user: req.user._id });
     if (!profile) {
@@ -64,7 +81,44 @@ const updateNGOProfile = async (req, res, next) => {
       };
     }
 
+    // Handle documents deletion / list sync
+    if (remainingDocuments !== undefined) {
+      try {
+        let docs = remainingDocuments;
+        if (typeof docs === 'string') {
+          docs = JSON.parse(docs);
+        }
+        if (Array.isArray(docs)) {
+          profile.registrationDocuments = docs;
+          profile.markModified('registrationDocuments');
+        }
+      } catch (err) {
+        console.error('[NGOProfile] Failed to parse remainingDocuments:', err.message);
+      }
+    }
+
+    // Handle new documents upload
+    const files = req.files || [];
+    if (files.length > 0) {
+      const results = await Promise.all(
+        files.map(f =>
+          uploadToCloudinary(f.buffer, f.originalname).catch(err => {
+            console.error(`[Cloudinary] NGO Upload failed for "${f.originalname}":`, err.message);
+            return null;
+          })
+        )
+      );
+      const newUrls = results.filter(url => url !== null);
+      profile.registrationDocuments = [...(profile.registrationDocuments || []), ...newUrls];
+      profile.markModified('registrationDocuments');
+    }
+
     await profile.save();
+
+    if (req.io) {
+      req.io.emit('DATABASE_MUTATION', { entity: 'NGO', action: 'UPDATE', id: profile._id });
+    }
+
     res.json(profile);
   } catch (error) {
     next(error);
@@ -100,7 +154,7 @@ const updateVolunteerStatus = async (req, res, next) => {
       return res.status(400).json({ message: 'Invalid status value. Must be APPROVED or REJECTED' });
     }
 
-    const volunteerProfile = await VolunteerProfile.findOne({ _id: volunteerId, assignedNGO: req.user._id });
+    const volunteerProfile = await VolunteerProfile.findOne({ _id: volunteerId, assignedNGO: req.user._id }).populate('user');
     if (!volunteerProfile) {
       return res.status(404).json({ message: 'Volunteer profile not found under your NGO' });
     }
@@ -108,6 +162,63 @@ const updateVolunteerStatus = async (req, res, next) => {
     volunteerProfile.status = status;
     volunteerProfile.isAvailable = status === 'APPROVED'; // Mark available if approved
     await volunteerProfile.save();
+
+    // Send email notification to volunteer
+    if (volunteerProfile.user && volunteerProfile.user.email) {
+      const ngoProfile = await NGOProfile.findOne({ user: req.user._id });
+      const ngoName = ngoProfile ? ngoProfile.ngoName : 'ResQMeal NGO Partner';
+      
+      const isApproved = status === 'APPROVED';
+      const subject = isApproved 
+        ? `🎉 Welcome to the Fleet! Your Volunteer Application was Approved` 
+        : `⚠️ Update on your Volunteer Application`;
+        
+      const htmlContent = isApproved ? `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: auto; border: 1px solid #eee; padding: 20px; border-radius: 10px;">
+          <div style="text-align: center; border-bottom: 2px solid #22c55e; padding-bottom: 15px;">
+            <h2 style="color: #22c55e; margin: 0;">Application Approved!</h2>
+          </div>
+          <div style="padding-top: 20px;">
+            <p>Dear <strong>${volunteerProfile.user.name}</strong>,</p>
+            <p>We are excited to let you know that your application to volunteer with <strong>"${ngoName}"</strong> has been approved!</p>
+            
+            <p>You are now an active member of our rescue fleet. You can log in to your volunteer dashboard to view open food rescue missions, accept delivery tasks, and start saving meals.</p>
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="http://localhost:3000/login" style="background-color: #22c55e; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Log in to Volunteer Dashboard</a>
+            </div>
+            
+            <p>Thank you for offering your time and support to make a difference in our community!</p>
+          </div>
+          <div style="border-top: 1px solid #eee; padding-top: 15px; text-align: center; font-size: 11px; color: #999;">
+            <p>This is an automated message from ResQMeal in partnership with ${ngoName}.</p>
+          </div>
+        </div>
+      ` : `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: auto; border: 1px solid #eee; padding: 20px; border-radius: 10px;">
+          <div style="text-align: center; border-bottom: 2px solid #ef4444; padding-bottom: 15px;">
+            <h2 style="color: #ef4444; margin: 0;">Application Status Update</h2>
+          </div>
+          <div style="padding-top: 20px;">
+            <p>Dear <strong>${volunteerProfile.user.name}</strong>,</p>
+            <p>Thank you for your interest in volunteering with <strong>"${ngoName}"</strong> on ResQMeal.</p>
+            
+            <p>After reviewing the fleet applications, we regret to inform you that we are unable to accept your volunteer request at this time.</p>
+            
+            <p>We truly appreciate your willingness to support our mission and wish you the best in your future endeavors.</p>
+          </div>
+          <div style="border-top: 1px solid #eee; padding-top: 15px; text-align: center; font-size: 11px; color: #999;">
+            <p>This is an automated message from ResQMeal.</p>
+          </div>
+        </div>
+      `;
+
+      await sendEmail({
+        to: volunteerProfile.user.email,
+        subject,
+        html: htmlContent
+      }).catch(err => console.error(`[Volunteer Status Email Alert] Failed to email volunteer "${volunteerProfile.user.email}":`, err.message));
+    }
 
     res.json({ message: `Volunteer application status updated to ${status}`, volunteerProfile });
   } catch (error) {
@@ -139,18 +250,43 @@ const getNGOAnalytics = async (req, res, next) => {
       ngo: req.user._id
     });
 
-    // Mock chart data for now, ideally group by month in MongoDB
-    const monthlyDonations = [
-      { month: 'Jan', count: 12 }, { month: 'Feb', count: 19 },
-      { month: 'Mar', count: 15 }, { month: 'Apr', count: 25 },
-      { month: 'May', count: 22 }, { month: 'Jun', count: 30 }
-    ];
+    // Fetch all completed/delivered and assigned donations for this NGO from database
+    const completedDonations = await Donation.find({
+      assignedNGO: req.user._id,
+      status: { $in: ['COMPLETED', 'DELIVERED'] }
+    }).select('updatedAt');
 
-    const monthlyDeliveries = [
-      { month: 'Jan', count: 10 }, { month: 'Feb', count: 18 },
-      { month: 'Mar', count: 14 }, { month: 'Apr', count: 24 },
-      { month: 'May', count: 20 }, { month: 'Jun', count: 28 }
-    ];
+    const assignedDonations = await Donation.find({
+      assignedNGO: req.user._id
+    }).select('createdAt');
+
+    // Dynamically calculate actual counts for the last 6 calendar months (ending in the current month)
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthlyDeliveries = [];
+    const monthlyDonations = [];
+
+    const now = new Date();
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const mLabel = months[d.getMonth()];
+      const year = d.getFullYear();
+      const monthIndex = d.getMonth();
+
+      // Count deliveries completed in this month and year
+      const delCount = completedDonations.filter(don => {
+        const donDate = new Date(don.updatedAt);
+        return donDate.getMonth() === monthIndex && donDate.getFullYear() === year;
+      }).length;
+
+      // Count total donations assigned/created in this month and year
+      const donCount = assignedDonations.filter(don => {
+        const donDate = new Date(don.createdAt);
+        return donDate.getMonth() === monthIndex && donDate.getFullYear() === year;
+      }).length;
+
+      monthlyDeliveries.push({ month: mLabel, count: delCount });
+      monthlyDonations.push({ month: mLabel, count: donCount });
+    }
 
     res.json({
       totalAssigned,
@@ -182,6 +318,10 @@ const verifyNGO = async (req, res, next) => {
 
     profile.isVerified = true;
     await profile.save();
+
+    if (req.io) {
+      req.io.emit('DATABASE_MUTATION', { entity: 'NGO', action: 'VERIFY', id: profile._id, status: 'VERIFIED' });
+    }
 
     res.json({ message: 'NGO successfully verified', profile });
   } catch (error) {
