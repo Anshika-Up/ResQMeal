@@ -107,6 +107,13 @@ const STATUS_CONFIG = {
     icon: XCircle,
     group: 'cancelled'
   },
+  INTERRUPTED: {
+    label: 'Interrupted',
+    dot: 'bg-rose-400',
+    badge: 'bg-rose-50 text-rose-700 border-rose-200',
+    icon: AlertTriangle,
+    group: 'interrupted'
+  },
   EXPIRED: {
     label: 'Expired',
     dot: 'bg-orange-400',
@@ -120,7 +127,7 @@ const FILTERS = [
   { key: 'all',       label: 'All',       icon: Filter      },
   { key: 'active',    label: 'Active',    icon: Package     },
   { key: 'completed', label: 'Completed', icon: CheckCircle2 },
-  { key: 'cancelled', label: 'Cancelled', icon: XCircle     },
+  { key: 'interrupted', label: 'Interrupted', icon: AlertTriangle },
   { key: 'expired',   label: 'Expired',   icon: Timer       },
 ];
 
@@ -709,9 +716,9 @@ const MyDonations = ({ donations = [], loading = false, setActiveTab, setSelecte
     const all = donations.length;
     const active    = donations.filter(d => getStatusConf(d.status).group === 'active').length;
     const completed = donations.filter(d => getStatusConf(d.status).group === 'completed').length;
-    const cancelled = donations.filter(d => getStatusConf(d.status).group === 'cancelled').length;
+    const interrupted = donations.filter(d => getStatusConf(d.status).group === 'interrupted').length;
     const expired   = donations.filter(d => getStatusConf(d.status).group === 'expired').length;
-    return { all, active, completed, cancelled, expired };
+    return { all, active, completed, interrupted, expired };
   }, [donations]);
 
   const handleTrack = (donation) => {

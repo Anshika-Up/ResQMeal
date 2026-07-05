@@ -16,10 +16,12 @@ const DonorOverview = ({ donations, loading, setActiveTab }) => {
   const [hoveredPoint, setHoveredPoint] = useState(null);
 
   // Dynamic calculations
-  const totalMeals = donations.reduce((acc, curr) => {
-    const num = parseInt(curr.quantity.replace(/\D/g, ''));
-    return acc + (isNaN(num) ? 10 : num);
-  }, 0);
+  const totalMeals = donations
+    .filter(d => ['DELIVERED', 'COMPLETED'].includes(d.status))
+    .reduce((acc, curr) => {
+      const num = parseInt(curr.quantity.replace(/\D/g, ''));
+      return acc + (isNaN(num) ? 10 : num);
+    }, 0);
 
   const activeDeliveries = donations.filter(d => 
     ['REQUESTED', 'LOCKED', 'VOLUNTEER_ASSIGNED', 'LIVE_TRACKING_STARTED', 'PICKED_UP', 'IN_TRANSIT'].includes(d.status)

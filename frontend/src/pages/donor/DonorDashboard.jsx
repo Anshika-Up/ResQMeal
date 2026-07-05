@@ -96,11 +96,13 @@ const DonorDashboard = () => {
 
   // Stats calculation
   const stats = {
-    totalMeals: donations.reduce((acc, curr) => {
-      // Extract number from quantity string if possible (e.g. "Serves 50" -> 50)
-      const num = parseInt(curr.quantity.replace(/\D/g, ''));
-      return acc + (isNaN(num) ? 10 : num);
-    }, 0),
+    totalMeals: donations
+      .filter(d => ['DELIVERED', 'COMPLETED'].includes(d.status))
+      .reduce((acc, curr) => {
+        // Extract number from quantity string if possible (e.g. "Serves 50" -> 50)
+        const num = parseInt(curr.quantity.replace(/\D/g, ''));
+        return acc + (isNaN(num) ? 10 : num);
+      }, 0),
     activeDeliveries: donations.filter(d => 
       ['REQUESTED', 'LOCKED', 'VOLUNTEER_ASSIGNED', 'LIVE_TRACKING_STARTED', 'PICKED_UP', 'IN_TRANSIT'].includes(d.status)
     ).length,

@@ -31,7 +31,7 @@ router.post('/deliveries/:id/decline', declineAssignment);
 router.post('/deliveries/:id/start-journey', startJourney);
 router.post('/deliveries/:id/pickup', upload.array('proofImages', 5), pickUpFood);
 router.post('/deliveries/:id/deliver', upload.array('proofImages', 5), completeDelivery);
-router.post('/deliveries/:id/cancel', interruptDelivery);
+router.post('/deliveries/:id/cancel', upload.array('proofImages', 5), interruptDelivery);
 
 router.get('/notifications', getNotifications);
 router.put('/notifications/read-all', markAllNotificationsRead);

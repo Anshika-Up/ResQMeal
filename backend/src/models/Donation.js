@@ -96,6 +96,10 @@ const donationSchema = new mongoose.Schema(
     // Volunteer delivery tracking fields
     declineReason: { type: String },
     cancellationReason: { type: String },
+    cancellationProofImages: [{ type: String }],
+    cancellationReviewed: { type: Boolean, default: false },
+    cancellationReviewDecision: { type: String, enum: ['VALID', 'DONOR_FAULT', 'VOLUNTEER_FAULT'] },
+    cancellationReviewNotes: { type: String },
     deliveryTimeline: [
       {
         status: { type: String, required: true },

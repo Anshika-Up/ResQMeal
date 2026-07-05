@@ -260,11 +260,18 @@ const declineAssignment = async (req, res, next) => {
       return res.status(403).json({ message: 'Not authorized for this delivery' });
     }
 
-    // Release volunteer availability
-    await VolunteerProfile.findOneAndUpdate(
-      { user: req.user._id },
-      { isAvailable: true }
-    );
+    // Release volunteer availability and log rejection in profile
+    const volunteerProfile = await VolunteerProfile.findOne({ user: req.user._id });
+    if (volunteerProfile) {
+      volunteerProfile.isAvailable = true;
+      volunteerProfile.rejections.push({
+        donationId: donation._id,
+        foodName: donation.foodName || 'Food Item',
+        reason: reason,
+        date: Date.now()
+      });
+      await volunteerProfile.save();
+    }
 
     donation.status = 'REQUESTED';
     donation.declineReason = reason;
@@ -451,6 +458,15 @@ const interruptDelivery = async (req, res, next) => {
       return res.status(403).json({ message: 'Not authorized for this delivery' });
     }
 
+    // Validate & upload proof images to Cloudinary (minimum 1 required)
+    const files = req.files || [];
+    if (files.length === 0) {
+      return res.status(400).json({ message: 'At least 1 proof image is required to confirm cancellation.' });
+    }
+    const proofUrls = await Promise.all(
+      files.map(f => uploadToCloudinary(f.buffer, f.originalname))
+    );
+
     // Keep volunteer isAvailable = false (blocked until NGO reviews their status)
     await VolunteerProfile.findOneAndUpdate(
       { user: req.user._id },
@@ -459,6 +475,10 @@ const interruptDelivery = async (req, res, next) => {
 
     donation.status = 'INTERRUPTED';
     donation.cancellationReason = reason;
+    donation.cancellationProofImages = proofUrls;
+    donation.cancellationReviewed = false;
+    // Note: assignedVolunteer is NOT cleared to prevent reassignment (marked as food wastage)
+    
     donation.deliveryTimeline.push({
       status: 'INTERRUPTED',
       message: `Delivery interrupted by volunteer. Reason: ${reason}`

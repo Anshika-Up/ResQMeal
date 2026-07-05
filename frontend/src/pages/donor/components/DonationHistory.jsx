@@ -20,6 +20,7 @@ const STATUS_CFG = {
   COMPLETED:            { label: 'Completed',           color: 'bg-emerald-50 text-emerald-800 border-emerald-300' },
   EXPIRED:              { label: 'Expired',             color: 'bg-red-50 text-red-600 border-red-200' },
   CANCELLED:            { label: 'Cancelled',           color: 'bg-slate-100 text-slate-500 border-slate-200 dark:border-slate-700' },
+  INTERRUPTED:          { label: 'Interrupted',        color: 'bg-rose-50 text-rose-700 border-rose-200' },
 };
 
 const fmt = (dateStr) =>
@@ -286,7 +287,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
   const [showFilter,setShowFilter]= useState(false);
 
   /* all statuses that belong to "history" = completed + cancelled + expired */
-  const HISTORY_STATUSES = ['DELIVERED','COMPLETED','EXPIRED','CANCELLED'];
+  const HISTORY_STATUSES = ['DELIVERED','COMPLETED','EXPIRED','CANCELLED','INTERRUPTED'];
 
   const filtered = useMemo(() => {
     let list = donations.filter(d => HISTORY_STATUSES.includes(d.status));
@@ -336,6 +337,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
     { key: 'DELIVERED', label: 'Delivered' },
     { key: 'EXPIRED',   label: 'Expired' },
     { key: 'CANCELLED', label: 'Cancelled' },
+    { key: 'INTERRUPTED', label: 'Interrupted' },
   ];
 
   return (
@@ -415,7 +417,7 @@ const DonationHistory = ({ donations, externalSearch = '' }) => {
             { label: 'Total',     count: donations.filter(d => HISTORY_STATUSES.includes(d.status)).length,                color: 'from-slate-100 to-slate-50', text: 'text-slate-700 dark:text-slate-300' },
             { label: 'Completed', count: donations.filter(d => ['DELIVERED','COMPLETED'].includes(d.status)).length,       color: 'from-emerald-50 to-green-50', text: 'text-emerald-700' },
             { label: 'Expired',   count: donations.filter(d => d.status === 'EXPIRED').length,                             color: 'from-red-50 to-rose-50',      text: 'text-red-600' },
-            { label: 'Cancelled', count: donations.filter(d => d.status === 'CANCELLED').length,                           color: 'from-slate-100 to-slate-50',   text: 'text-slate-500' },
+            { label: 'Interrupted', count: donations.filter(d => d.status === 'INTERRUPTED').length,                           color: 'from-slate-100 to-slate-50',   text: 'text-slate-500' },
           ].map(({ label, count, color, text }) => (
             <div key={label} className={`bg-gradient-to-br ${color} border border-slate-100 dark:border-slate-800 rounded-2xl p-4 transition-all duration-300`}>
               <p className={`text-2xl font-black ${text}`}>{count}</p>

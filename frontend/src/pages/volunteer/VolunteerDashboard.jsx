@@ -65,6 +65,7 @@ const VolunteerDashboardHome = ({ profile, activeDelivery, deliveries, refreshDa
   const [showDeclineModal, setShowDeclineModal] = useState(false);
   const [showEmergencyModal, setShowEmergencyModal] = useState(false);
   const [emergencyReason, setEmergencyReason] = useState('');
+  const [emergencyProofFile, setEmergencyProofFile] = useState(null);
 
   // Synchronize internal availability state with profile changes from backend
   useEffect(() => {
@@ -173,11 +174,23 @@ const VolunteerDashboardHome = ({ profile, activeDelivery, deliveries, refreshDa
       toast.error('Emergency cancellation description is required.');
       return;
     }
+    if (!emergencyProofFile) {
+      toast.error('At least 1 proof image is required.');
+      return;
+    }
     try {
-      await axios.post(`/api/volunteers/deliveries/${activeDelivery._id}/cancel`, { reason: emergencyReason });
+      const formData = new FormData();
+      formData.append('reason', emergencyReason);
+      formData.append('proofImages', emergencyProofFile);
+
+      await axios.post(`/api/volunteers/deliveries/${activeDelivery._id}/cancel`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
       toast.error('Delivery interrupted. Coordinator notified.');
       setShowEmergencyModal(false);
       setEmergencyReason('');
+      setEmergencyProofFile(null);
       refreshData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to process emergency report.');
@@ -640,7 +653,17 @@ const VolunteerDashboardHome = ({ profile, activeDelivery, deliveries, refreshDa
                   value={emergencyReason}
                   onChange={(e) => setEmergencyReason(e.target.value)}
                   placeholder="Describe your situation (e.g. Motorcycle engine breakdown on main street)..."
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none h-24 resize-none"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none h-24 resize-none mb-3"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-400 font-extrabold uppercase mb-2">Upload Proof Image (At least 1 required)</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  required
+                  onChange={(e) => setEmergencyProofFile(e.target.files[0])}
+                  className="w-full text-xs font-semibold text-slate-550 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rose-50 file:text-rose-600 dark:file:bg-rose-500/10 dark:file:text-rose-400 hover:file:bg-rose-100 transition-colors cursor-pointer"
                 />
               </div>
               <div className="flex justify-end gap-3 pt-2">
@@ -857,6 +880,7 @@ const VolunteerDeliveries = ({ deliveries = [], refreshData, loading, setDummyDe
   const [showEmergencyModal, setShowEmergencyModal] = useState(false);
   const [emergencyReason, setEmergencyReason] = useState('');
   const [emergencyTargetId, setEmergencyTargetId] = useState(null);
+  const [emergencyProofFile, setEmergencyProofFile] = useState(null);
 
   // Proof upload modal state — type is 'pickup' or 'complete'
   const [proofModal, setProofModal] = useState({ open: false, type: null, targetId: null });
@@ -1034,12 +1058,24 @@ const VolunteerDeliveries = ({ deliveries = [], refreshData, loading, setDummyDe
       setEmergencyReason('');
       return;
     }
+    if (!emergencyProofFile) {
+      toast.error('At least 1 proof image is required.');
+      return;
+    }
     try {
       setActionLoading(true);
-      await axios.post(`/api/volunteers/deliveries/${emergencyTargetId}/cancel`, { reason: emergencyReason });
+      const formData = new FormData();
+      formData.append('reason', emergencyReason);
+      formData.append('proofImages', emergencyProofFile);
+
+      await axios.post(`/api/volunteers/deliveries/${emergencyTargetId}/cancel`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
       toast.error('Incident reported. Delivery cancelled.');
       setShowEmergencyModal(false);
       setEmergencyReason('');
+      setEmergencyProofFile(null);
       refreshData();
     } catch (err) {
       console.error(err);
@@ -1288,7 +1324,17 @@ const VolunteerDeliveries = ({ deliveries = [], refreshData, loading, setDummyDe
                   value={emergencyReason}
                   onChange={(e) => setEmergencyReason(e.target.value)}
                   placeholder="Describe your situation (e.g. Motorcycle engine breakdown)..."
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none h-24 resize-none"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none h-24 resize-none mb-3"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-400 font-extrabold uppercase mb-2">Upload Proof Image (At least 1 required)</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  required
+                  onChange={(e) => setEmergencyProofFile(e.target.files[0])}
+                  className="w-full text-xs font-semibold text-slate-550 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rose-50 file:text-rose-600 dark:file:bg-rose-500/10 dark:file:text-rose-400 hover:file:bg-rose-100 transition-colors cursor-pointer"
                 />
               </div>
               <div className="flex justify-end gap-3 pt-2">
@@ -1338,6 +1384,7 @@ const VolunteerDeliveryDetails = ({ deliveries = [], refreshData, loading, setDu
   
   const [showEmergencyModal, setShowEmergencyModal] = useState(false);
   const [emergencyReason, setEmergencyReason] = useState('');
+  const [emergencyProofFile, setEmergencyProofFile] = useState(null);
 
   // Proof upload modal state
   const [proofModal, setProofModal] = useState({ open: false, type: null });
@@ -1502,12 +1549,24 @@ const VolunteerDeliveryDetails = ({ deliveries = [], refreshData, loading, setDu
       navigate('/volunteer/deliveries');
       return;
     }
+    if (!emergencyProofFile) {
+      toast.error('At least 1 proof image is required.');
+      return;
+    }
     try {
       setActionLoading(true);
-      await axios.post(`/api/volunteers/deliveries/${id}/cancel`, { reason: emergencyReason });
+      const formData = new FormData();
+      formData.append('reason', emergencyReason);
+      formData.append('proofImages', emergencyProofFile);
+
+      await axios.post(`/api/volunteers/deliveries/${id}/cancel`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
       toast.error('Incident reported. Delivery cancelled.');
       setShowEmergencyModal(false);
       setEmergencyReason('');
+      setEmergencyProofFile(null);
       refreshData();
       navigate('/volunteer/deliveries');
     } catch (err) {
@@ -1888,7 +1947,17 @@ const VolunteerDeliveryDetails = ({ deliveries = [], refreshData, loading, setDu
                   value={emergencyReason}
                   onChange={(e) => setEmergencyReason(e.target.value)}
                   placeholder="Describe your situation (e.g. Motorcycle engine breakdown)..."
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none h-24 resize-none"
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none h-24 resize-none mb-3"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-400 font-extrabold uppercase mb-2">Upload Proof Image (At least 1 required)</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  required
+                  onChange={(e) => setEmergencyProofFile(e.target.files[0])}
+                  className="w-full text-xs font-semibold text-slate-550 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rose-50 file:text-rose-600 dark:file:bg-rose-500/10 dark:file:text-rose-400 hover:file:bg-rose-100 transition-colors cursor-pointer"
                 />
               </div>
               <div className="flex justify-end gap-3 pt-2">

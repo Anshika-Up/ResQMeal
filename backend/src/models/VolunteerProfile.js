@@ -67,6 +67,21 @@ const volunteerProfileSchema = new mongoose.Schema(
         reason: { type: String, required: true },
         date: { type: Date, default: Date.now }
       }
+    ],
+    rejections: [
+      {
+        donationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Donation' },
+        foodName: { type: String },
+        reason: { type: String, required: true },
+        date: { type: Date, default: Date.now },
+        warned: { type: Boolean, default: false }
+      }
+    ],
+    cancellationWarnings: [
+      {
+        reason: { type: String, required: true },
+        date: { type: Date, default: Date.now }
+      }
     ]
   },
   {

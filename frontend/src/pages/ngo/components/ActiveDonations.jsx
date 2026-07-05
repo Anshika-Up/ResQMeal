@@ -65,9 +65,9 @@ const ActiveDonations = ({ donations, loading, fetchDonations, setActiveTab }) =
     );
   }
 
-  // Filter donations assigned to this NGO or requested by it (not COMPLETED/CANCELLED)
+  // Filter donations assigned to this NGO or requested by it (not COMPLETED/CANCELLED/INTERRUPTED)
   const activeDonations = donations.filter(d => 
-    !['COMPLETED', 'DELIVERED', 'CANCELLED', 'EXPIRED', 'AVAILABLE'].includes(d.status) &&
+    !['COMPLETED', 'DELIVERED', 'CANCELLED', 'EXPIRED', 'AVAILABLE', 'INTERRUPTED'].includes(d.status) &&
     (
       (d.assignedNGO && (d.assignedNGO._id === user._id || d.assignedNGO === user._id)) ||
       (d.status === 'REQUESTED' && d.requestedByNGOs?.some(req => req.ngo === user._id))

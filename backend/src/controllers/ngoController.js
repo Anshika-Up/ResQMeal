@@ -336,7 +336,7 @@ const verifyNGO = async (req, res, next) => {
  */
 const warnVolunteer = async (req, res, next) => {
   try {
-    const { reason } = req.body;
+    const { reason, rejectionId } = req.body;
     if (!reason) {
       return res.status(400).json({ message: 'Warning reason is required' });
     }
@@ -348,6 +348,14 @@ const warnVolunteer = async (req, res, next) => {
 
     if (!volunteer) {
       return res.status(404).json({ message: 'Volunteer not found in your fleet' });
+    }
+
+    // If warned for a specific rejection, flag it
+    if (rejectionId) {
+      const rejection = volunteer.rejections.id(rejectionId);
+      if (rejection) {
+        rejection.warned = true;
+      }
     }
 
     volunteer.warnings.push({ reason });
@@ -392,7 +400,11 @@ const suspendVolunteer = async (req, res, next) => {
  */
 const reviewInterruption = async (req, res, next) => {
   try {
-    const { isValid, warningReason } = req.body;
+    const { decision, reason } = req.body;
+    if (!['VALID', 'DONOR_FAULT', 'VOLUNTEER_FAULT'].includes(decision)) {
+      return res.status(400).json({ message: 'Invalid decision type. Must be VALID, DONOR_FAULT, or VOLUNTEER_FAULT' });
+    }
+
     const donation = await Donation.findById(req.params.id);
     if (!donation) {
       return res.status(404).json({ message: 'Delivery donation context not found' });
@@ -411,68 +423,122 @@ const reviewInterruption = async (req, res, next) => {
       return res.status(404).json({ message: 'Volunteer profile not found' });
     }
 
-    // Reset donation back to REQUESTED so another volunteer can pick it up
-    donation.status = 'REQUESTED';
-    donation.assignedVolunteer = undefined;
+    const User = require('../models/User');
+    const Notification = require('../models/Notification');
+    const sendEmail = require('../utils/sendEmail');
+    const userObj = await User.findById(volunteerId);
+
+    // Save decision results on donation
+    donation.cancellationReviewed = true;
+    donation.cancellationReviewDecision = decision;
+    donation.cancellationReviewNotes = reason || 'Reviewed by NGO';
     donation.deliveryTimeline.push({
-      status: 'REQUESTED',
-      message: `NGO Admin reviewed interruption. Judgement: ${isValid ? 'VALID' : 'INVALID'}. Delivery reset for assignment.`
+      status: 'INTERRUPTED',
+      message: `NGO Admin reviewed interruption. Judgement: ${decision}.`
     });
     await donation.save();
 
-    if (isValid) {
-      // If cancellation was valid, release volunteer back to available
+    if (decision === 'VALID') {
+      // Release volunteer without penalty
       volunteer.isAvailable = true;
       await volunteer.save();
-      
+
+      // Create database notification for volunteer
+      await Notification.create({
+        recipient: volunteerId,
+        title: '✅ Cancellation Excuse Accepted',
+        message: `Your cancellation request for "${donation.foodName}" was reviewed and accepted. Availability restored.`,
+        type: 'SYSTEM'
+      });
+
       // Notify volunteer via WebSockets
       if (req.io) {
         req.io.to(`volunteer_room_${volunteerId}`).emit('WARNING_ISSUED', {
           message: 'Your emergency cancellation request was reviewed and marked as VALID. Your availability is restored.'
         });
       }
+
+      return res.json({ message: 'Interruption reviewed as VALID. Volunteer availability restored.', donation });
+
+    } else if (decision === 'DONOR_FAULT') {
+      // 1. Submit a platform report against the donor (which will be reviewed by super_admin)
+      const Report = require('../models/Report');
+      await Report.create({
+        reporter: req.user._id,
+        reportedUser: donation.donor,
+        donationId: donation._id,
+        description: `NGO reported donor fault during delivery cancellation: ${reason || 'Donor fault reported during pickup/delivery'}`,
+        photos: donation.cancellationProofImages || []
+      });
+
+      // 2. Release volunteer availability
+      volunteer.isAvailable = true;
+      await volunteer.save();
+
+      // Create database notification for volunteer
+      await Notification.create({
+        recipient: volunteerId,
+        title: '✅ Interruption Review Complete',
+        message: `Your cancellation request for "${donation.foodName}" was reviewed. Donor fault verified. Availability restored.`,
+        type: 'SYSTEM'
+      });
+
+      // Notify volunteer via WebSockets
+      if (req.io) {
+        req.io.to(`volunteer_room_${volunteerId}`).emit('WARNING_ISSUED', {
+          message: 'Interruption reviewed as Donor Fault. Your availability is restored.'
+        });
+      }
+
+      return res.json({ message: 'Interruption reviewed as DONOR_FAULT. Report submitted. Volunteer restored.', donation });
+
+    } else if (decision === 'VOLUNTEER_FAULT') {
+      const warningMsg = reason || donation.cancellationReason || 'Unjustified delivery interruption';
       
-      res.json({ message: 'Interruption reviewed as VALID. Donation released and volunteer restored.', donation });
-    } else {
-      // If invalid, issue a warning to the volunteer
-      const reason = warningReason || donation.cancellationReason || 'Unjustified delivery interruption';
-      volunteer.warnings.push({ reason });
+      // Push cancellation warning
+      volunteer.cancellationWarnings.push({ reason: warningMsg });
       
-      // Check if warnings count reaches 2 -> Suspend
       let suspensionTriggered = false;
-      const User = require('../models/User');
-      if (volunteer.warnings.length >= 2) {
+      if (volunteer.cancellationWarnings.length >= 3) {
+        // After 2nd warning, volunteer gets suspended permanently
         volunteer.status = 'SUSPENDED';
         volunteer.isAvailable = false;
         suspensionTriggered = true;
-        
+
         // Also update User accountStatus
         await User.findByIdAndUpdate(volunteerId, { accountStatus: 'SUSPENDED' });
       } else {
-        // First violation warning -> Release availability
+        // 1st or 2nd warning -> Activate volunteer
         volunteer.isAvailable = true;
       }
-      
+
       await volunteer.save();
 
-      // Send warning/suspension mail to volunteer
-      const sendEmail = require('../utils/sendEmail');
-      const userObj = await User.findById(volunteerId);
-      
+      // Send warning/suspension notification to database
+      await Notification.create({
+        recipient: volunteerId,
+        title: suspensionTriggered ? '🚫 Account Suspended' : '⚠️ Cancellation Warning Issued',
+        message: suspensionTriggered
+          ? 'Your account has been permanently suspended due to repeated invalid cancellations.'
+          : `Warning #${volunteer.cancellationWarnings.length}/2 issued for invalid cancellation of "${donation.foodName}".`,
+        type: 'SYSTEM'
+      });
+
+      // Send warning/suspension email to volunteer
       let emailSubject = '⚠️ Warning Issued: ResQMeal';
       let emailHtml = `
         <h3>Dear ${userObj.name},</h3>
-        <p>Your recent delivery interruption for "${donation.foodName}" has been reviewed by your NGO and marked as <strong>INVALID</strong>.</p>
-        <p><strong>Reason:</strong> ${reason}</p>
-        <p>This is warning <strong>#${volunteer.warnings.length}</strong> on your record. Please note that a second warning triggers permanent account suspension.</p>
+        <p>Your recent delivery cancellation for "${donation.foodName}" has been reviewed by your NGO and marked as <strong>INVALID (Volunteer Fault)</strong>.</p>
+        <p><strong>Reason:</strong> ${warningMsg}</p>
+        <p>This is cancellation warning <strong>#${volunteer.cancellationWarnings.length}</strong> on your record. Please note that after 2 warnings, another violation triggers permanent account suspension.</p>
       `;
 
       if (suspensionTriggered) {
         emailSubject = '🚫 Permanent Account Suspension: ResQMeal';
         emailHtml = `
           <h3>Dear ${userObj.name},</h3>
-          <p>You have received your second verified violation on ResQMeal.</p>
-          <p><strong>Reason:</strong> ${reason}</p>
+          <p>You have received your 3rd verified cancellation violation on ResQMeal.</p>
+          <p><strong>Reason:</strong> ${warningMsg}</p>
           <p>As a result, your account has been <strong>PERMANENTLY SUSPENDED</strong>. You will no longer be able to log in or access the platform.</p>
         `;
       }
@@ -487,23 +553,23 @@ const reviewInterruption = async (req, res, next) => {
         console.error('Failed to send warning email:', emailErr.message);
       }
 
-      // Notify volunteer via Socket
+      // Notify volunteer via WebSockets
       if (req.io) {
         if (suspensionTriggered) {
           req.io.to(`volunteer_room_${volunteerId}`).emit('WARNING_ISSUED', {
-            message: 'You have been blocked by NGO because of mislead. Your session is terminated.'
+            message: 'You have been permanently suspended by NGO due to invalid cancellations. Your session is terminated.'
           });
         } else {
           req.io.to(`volunteer_room_${volunteerId}`).emit('WARNING_ISSUED', {
-            message: `Warning Issued: "${reason}". Warning #${volunteer.warnings.length}/2.`
+            message: `Warning Issued: "${warningMsg}". Cancellation Warning #${volunteer.cancellationWarnings.length}/2.`
           });
         }
       }
 
-      res.json({ 
+      return res.json({ 
         message: suspensionTriggered 
-          ? 'Interruption reviewed as INVALID. Volunteer permanently suspended.' 
-          : 'Interruption reviewed as INVALID. Warning issued to volunteer.',
+          ? 'Interruption reviewed as Volunteer Fault. Volunteer permanently suspended.' 
+          : `Interruption reviewed as Volunteer Fault. Warning #${volunteer.cancellationWarnings.length}/2 issued.`,
         donation 
       });
     }

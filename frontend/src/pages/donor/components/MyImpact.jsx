@@ -193,17 +193,17 @@ const extractMeals = (qty) => {
 ═══════════════════════════════════════ */
 const MyImpact = ({ donations, user }) => {
 
-  /* ─── Compute all stats from real donation data ─── */
+  /* ─── Compute all stats from real donation data (based on completed deliveries) ─── */
   const stats = useMemo(() => {
-    const total      = donations.length;
     const completed  = donations.filter(d => ['DELIVERED','COMPLETED'].includes(d.status));
+    const total      = completed.length;
     const active     = donations.filter(d => ['VOLUNTEER_ASSIGNED','LIVE_TRACKING_STARTED','PICKED_UP','IN_TRANSIT'].includes(d.status));
 
-    const mealsShared = donations.reduce((acc, d) => acc + extractMeals(d.quantity), 0);
+    const mealsShared = completed.reduce((acc, d) => acc + extractMeals(d.quantity), 0);
 
     // Unique NGOs
     const ngoIds = new Set(
-      donations.map(d => d.assignedNGO?._id).filter(Boolean)
+      completed.map(d => d.assignedNGO?._id).filter(Boolean)
     );
 
     // Food saved: estimate 0.5 kg per meal
@@ -224,7 +224,7 @@ const MyImpact = ({ donations, user }) => {
       const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
       return {
         label: d.toLocaleString('en-IN', { month: 'short' }),
-        count: donations.filter(don => {
+        count: completed.filter(don => {
           const dd = new Date(don.createdAt);
           return dd.getMonth() === d.getMonth() && dd.getFullYear() === d.getFullYear();
         }).length
