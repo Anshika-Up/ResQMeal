@@ -10,9 +10,11 @@ export const SocketProvider = ({ children }) => {
 
   useEffect(() => {
     // In production, define backend URL (e.g. process.env.VITE_BACKEND_URL or empty string for proxy)
-    const socketInstance = io('/', {
+    const socketInstance = 
+    io(import.meta.env.VITE_API_URL || '/', {
       autoConnect: false
-    });
+});
+
 
     setSocket(socketInstance);
 
